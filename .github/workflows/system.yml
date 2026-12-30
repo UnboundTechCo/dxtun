@@ -1,0 +1,81 @@
+# The tests that need a real Linux or Windows computer with all rights
+# (system/doc.go), on GitHub's machines, which are thrown away afterwards. They run
+# when a part changed that touches the computer, and by hand:
+#
+#   gh workflow run system.yml --ref BRANCH
+name: System tests
+
+on:
+  pull_request:
+    paths: &parts
+      - adapter/**
+      - desktop/**
+      - device/**
+      - direct/**
+      - examples/**
+      - owner/**
+      - system/**
+      - tools/system-linux.sh
+      - tools/wintun/**
+      - .github/workflows/system.yml
+  push:
+    branches: [dev]
+    paths: *parts
+  workflow_dispatch:
+    inputs:
+      linux:
+        description: Linux
+        type: boolean
+        default: true
+      windows:
+        description: Windows
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    if: ${{ inputs.linux || (github.event_name != 'workflow_dispatch' && !github.event.repository.private) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version-file: go.mod
+      - run: ./tools/system-linux.sh
+
+  windows:
+    if: ${{ inputs.windows || (github.event_name != 'workflow_dispatch' && !github.event.repository.private) }}
+    runs-on: windows-2025
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+    env:
+      DXTUN_SYSTEM: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version-file: go.mod
+      - name: Get the driver
+        run: |
+          go run ./tools/wintun build
+          echo "DXTUN_WINTUN=$(cygpath -w "$PWD/build/wintun.dll")" >> "$GITHUB_ENV"
+      - name: Run the tests
+        run: |
+          failed=0
+          go test -v ./owner ./direct ./adapter ./desktop ./system || failed=1
+          go test -run '^$' -bench . ./owner
+          exit $failed

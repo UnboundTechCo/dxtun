@@ -1,0 +1,3 @@
+# The same bytes on every system. With the line ends of Windows a signed list is no
+# longer the one that was signed, and bash can't read the scripts.
+* text=auto eol=lf

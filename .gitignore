@@ -1,0 +1,6 @@
+# Paths on this computer that tools/similar compares with, one per line
+.compare
+/build/
+*.test
+*.prof
+.DS_Store

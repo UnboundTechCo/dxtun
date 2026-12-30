@@ -1,0 +1,10 @@
+#!/bin/sh
+# Everything a change has to pass. GitHub checks it again, but here you learn it
+# sooner. A push that only deletes branches skips it.
+zero=0000000000000000000000000000000000000000
+checks=no
+while read -r _ local_sha _ _; do
+  [ "$local_sha" != "$zero" ] && checks=yes
+done
+[ "$checks" = no ] && exit 0
+cd "$(git rev-parse --show-toplevel)" && exec ./tools/check.sh

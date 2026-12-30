@@ -1,0 +1,39 @@
+name: I tried it on a device
+description: A phone, a computer or a network where you used dxtun, also when all went well
+labels: [device report]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        No test of ours can be a phone on a bad network, so this helps a lot.
+        **This is public:** please leave out your address, the address of your server, keys, and names of sites you visit.
+  - type: input
+    id: device
+    attributes:
+      label: Device and version of its system
+      placeholder: iPhone 12, iOS 26.1
+    validations:
+      required: true
+  - type: input
+    id: network
+    attributes:
+      label: Kind of network
+      placeholder: Wi-Fi and mobile data, IPv6 only, …
+  - type: textarea
+    id: setup
+    attributes:
+      label: Your proxy, and the settings you gave dxtun
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What did you do, and what did you see?
+      description: Browsing, video, calls, games, a big download, a night asleep, from Wi-Fi to mobile data… With times, if something went wrong
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Messages from `Config.Log`
+      render: text

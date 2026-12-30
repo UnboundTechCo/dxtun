@@ -1,0 +1,10 @@
+country 1 ir
+note names from domain-list-community, MIT License, Copyright (c) 2018-2019 V2Ray
+ip 2.57.3.0 256
+ip 2.144.0.0 262144
+under ir
+under xn--mgba3a4f16a
+name www.example.com
+word shop
+pattern ^a\d+\.example\.org$
+signature AbhXVtmQQgve2IK03+v0Oa4HlfWljTBSvzTH/Gd/baf1vvo5hkncW3/8A8s49/fqK+laOzicYTOMB1b6LnxdrYGe3XRosY7FirivcbtAcs2/FUxW1BABCj+n18//IGrwHZs2SMVRxt163WdMMVwj8mjYdCf3P7488v7yKWc3GFqSL1SrA6TcpHnV+tqMjogLnz64ERi9jmzQYdq4Y1iVx95WO3PNgnnM/LGEGEihucgkCCdXcvqTn6N6swmX3+ai+rkl+ZXEXphSPndczw37cqIisBNZoKicdQLRr5QgmQGFbLJZOZU5pBlpTmbXc7JtJ3UYVE7HAaB1FVIOJaozig==

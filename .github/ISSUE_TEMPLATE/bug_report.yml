@@ -1,0 +1,51 @@
+name: Something goes wrong
+description: A connection fails, something hangs or crashes, traffic goes the wrong way
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for telling us. **This is public:** please leave out your address, the address of your server, keys, and names of sites you visit.
+        Traffic that leaves beside the tunnel is a security problem: please [report that privately](https://github.com/UnboundTechCo/dxtun/security/advisories/new).
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: how
+    attributes:
+      label: How can we see it?
+      description: Step by step, or a failing test. If it only happens sometimes, how often?
+    validations:
+      required: true
+  - type: dropdown
+    id: system
+    attributes:
+      label: System
+      multiple: true
+      options: [Android, iOS or iPadOS, macOS, Linux, Windows]
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version of the system, and the device
+      placeholder: Android 14 on a Pixel 7
+  - type: input
+    id: dxtun
+    attributes:
+      label: Version or commit of dxtun
+    validations:
+      required: true
+  - type: textarea
+    id: settings
+    attributes:
+      label: Settings
+      description: The proxy behind it (Xray, ssh, …), the MTU, the split tunnel, the kind of network
+  - type: textarea
+    id: log
+    attributes:
+      label: Messages from `Config.Log` and `Config.Crashed`
+      render: text

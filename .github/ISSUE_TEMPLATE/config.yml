@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: A security problem
+    url: https://github.com/UnboundTechCo/dxtun/security/advisories/new
+    about: Traffic beside the tunnel, a crash from outside. Only the maintainers can read it.
+  - name: Help with the Defyx VPN app
+    url: https://github.com/UnboundTechCo/defyxVPN/issues
+    about: The app has its own repository. This one is only for its tunnel engine.
