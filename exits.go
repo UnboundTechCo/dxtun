@@ -55,11 +55,11 @@ func family(destination netip.AddrPort) int {
 }
 
 // keep notes a way out that was opened, or closes it if the talk is over.
-func (e *exits) keep(note func(), way interface{ Close() }) error {
+func (e *exits) keep(note, close func()) error {
 	e.access.Lock()
 	defer e.access.Unlock()
 	if e.closed {
-		way.Close()
+		close()
 		return net.ErrClosed
 	}
 	note()
@@ -101,19 +101,29 @@ func (k *talk) open(way rules.Way, destination netip.AddrPort) error {
 	}
 	ctx, cancel := context.WithTimeout(k.ctx, openWithin)
 	defer cancel()
-	var err error
+	k.inLine.Store(true)
+	taken, err := k.tunnel.memory.enter(ctx)
+	k.inLine.Store(false)
+	if err != nil {
+		return err
+	}
 	if way == rules.Proxy {
-		err = k.openProxy(ctx, destination.Port())
+		err = k.openProxy(ctx, destination.Port(), taken)
 	} else {
-		err = k.openDirect(ctx, destination)
+		err = k.openDirect(ctx, destination, taken)
 	}
-	if err != nil && k.ctx.Err() == nil {
-		k.tunnel.note(way, err)
+	if err != nil {
+		taken.leave()
+		if k.ctx.Err() == nil {
+			k.tunnel.note(way, err)
+		}
+		return err
 	}
-	return err
+	k.tunnel.tasks.When(k.ctx, taken.leave)
+	return nil
 }
 
-func (k *talk) openProxy(ctx context.Context, port uint16) error {
+func (k *talk) openProxy(ctx context.Context, port uint16, taken *place) error {
 	t := k.tunnel
 	if k.exits.sent == nil {
 		k.exits.sent, k.exits.received = t.config.Watcher.Conversation(port)
@@ -129,7 +139,7 @@ func (k *talk) openProxy(ctx context.Context, port uint16) error {
 		}
 		return err
 	}
-	if err := k.exits.keep(func() { k.exits.proxy = association }, association); err != nil {
+	if err := k.exits.keep(func() { k.exits.proxy = association }, association.Close); err != nil {
 		return err
 	}
 	t.tasks.Go(func() {
@@ -143,6 +153,7 @@ func (k *talk) openProxy(ctx context.Context, port uint16) error {
 			if err != nil {
 				return
 			}
+			taken.answered()
 			k.give(source, buffer, start, end)
 			k.exits.received(end - start)
 		}
@@ -150,7 +161,7 @@ func (k *talk) openProxy(ctx context.Context, port uint16) error {
 	return nil
 }
 
-func (k *talk) openDirect(ctx context.Context, destination netip.AddrPort) error {
+func (k *talk) openDirect(ctx context.Context, destination netip.AddrPort, taken *place) error {
 	t, overIPv6 := k.tunnel, destination.Addr().Is6()
 	conn, err := t.direct.Listen(ctx, overIPv6)
 	if err != nil {
@@ -161,7 +172,7 @@ func (k *talk) openDirect(ctx context.Context, destination netip.AddrPort) error
 		conn.Close()
 		return err
 	}
-	if err := k.exits.keep(func() { k.exits.direct[family(destination)] = conn }, closer{conn}); err != nil {
+	if err := k.exits.keep(func() { k.exits.direct[family(destination)] = conn }, func() { conn.Close() }); err != nil {
 		return err
 	}
 	t.tasks.Go(func() {
@@ -171,20 +182,18 @@ func (k *talk) openDirect(ctx context.Context, destination netip.AddrPort) error
 			if err != nil {
 				return
 			}
+			taken.answered()
 			k.give(from, buffer, stack.Headroom, stack.Headroom+size)
 		}
 	})
 	return nil
 }
 
-type closer struct{ *net.UDPConn }
-
-func (c closer) Close() { c.UDPConn.Close() }
-
 // give hands the app the datagram from source that buffer holds from start to
 // end, and returns the buffer.
 func (k *talk) give(source netip.AddrPort, buffer *[]byte, start, end int) {
 	k.moved.Again()
+	k.given.Store(true)
 	k.tunnel.stack.Send(source, k.source, (*buffer)[start-stack.Headroom:end])
 	k.tunnel.datagrams.Return(buffer)
 }

@@ -68,6 +68,9 @@ func newWorldOf(t testing.TB, mtu int, change func(*Config)) *world {
 		if took := time.Since(started); took > time.Second {
 			t.Errorf("Close took %v", took)
 		}
+		if m := w.memory; m != nil && w.Err() == nil && !tunneltest.Within(soon, func() bool { return m.places() == [3]int{} }) {
+			t.Errorf("%v wait, are inside and are opening after the end", m.places())
+		}
 		if t.Failed() {
 			return
 		}
@@ -77,6 +80,13 @@ func newWorldOf(t testing.TB, mtu int, change func(*Config)) *world {
 		}
 	})
 	return w
+}
+
+// places are how many connections wait for memory, have it, and had no answer yet.
+func (r *room) places() [3]int {
+	r.access.Lock()
+	defer r.access.Unlock()
+	return [3]int{len(r.line), int(r.inside.Load()), int(r.opening.Load())}
 }
 
 // stacks is where every goroutine is.

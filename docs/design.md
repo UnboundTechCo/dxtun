@@ -122,10 +122,36 @@ second at most: without packets it doesn't grow.
 
 **Short of memory.** With less than 8 MB left the tunnel first gives back what
 nobody uses. If that is not enough it ends a quarter of all connections, those
-that were idle longest. The core may give back its part of them a little later
-(Xray does after a second), so for three seconds nothing more is ended unless
-less than 4 MB are left. Without that wait, a video beside 250 idle connections
-ended nearly all of them, a quarter each second.
+that were idle longest, but only such that nobody needs any more: the app has
+had its answer and was silent for a second, or it has waited for one for 5
+seconds. With less than 4 MB left it can be any. The core may give back its part
+of them a little later (Xray does after a second), so for three seconds nothing
+more is ended unless less than 4 MB are left. Without that wait, a video beside
+250 idle connections ended nearly all of them, a quarter each second.
+
+**New connections wait for memory.** A browser opens hundreds in the same
+moment, and what they take shows a little later: with Xray and TLS, 174 of them
+took 25 MB within 200 ms, between two looks at the memory. So where there is a
+limit, each new one asks first (`room.go`). Until its first answer comes, one
+counts with all that it may take, 256 KB. If less than 12 MB would be left,
+others end that nobody needs any more, a quarter or as many as wait. If less
+than 6 MB would be left, the new one waits. 500 sites at once took 65 MB before
+that, and take 42 MB with it. All of them come, the last after 6 seconds.
+
+*First come, first served.* The latest first looks better, because of those that
+wait for long some were given up by their apps. But then others overtake one all
+the time, and in a storm it had no answer after 6 seconds. So the tunnel asks the
+app of one that had to wait whether it is still there, and only then opens the
+connection.
+
+*Who waits for an answer has longer.* After a proxy that fell silent, only such
+are there, and one of them has to end. So the longer the first in line waits, the
+shorter that is, from 5 seconds down to 3. Not shorter: with a server 300 ms away
+and little memory, 126 of 174 sites ended before their first answer when it went
+down to one second.
+
+*A few get in however little is left.* With so few it isn't the connections that
+take the memory, and the device would be without internet.
 
 **Two kinds of time.** How long a connection was idle goes by the time the
 device was awake, so a clock that is set changes nothing. What others promised

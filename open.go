@@ -2,6 +2,7 @@ package dxtun
 
 import (
 	"cmp"
+	"math"
 	"slices"
 	"sync"
 	"time"
@@ -11,6 +12,8 @@ import (
 type ending interface {
 	// Idle is how long nothing moved.
 	Idle() time.Duration
+	// Waits tells whether the app waits for an answer.
+	Waits() bool
 	// Cut ends it at once, without waiting for anything.
 	Cut()
 }
@@ -55,11 +58,12 @@ func (o *opened) remove(member ending) {
 }
 
 // cut ends all of them.
-func (o *opened) cut() { cutLongest(1, o) }
+func (o *opened) cut() { cutLongest(math.MaxInt, 0, 0, o) }
 
-// cutLongest ends one in share of all that are in groups, those that were
-// silent longest, and tells how many that were.
-func cutLongest(share int, groups ...*opened) int {
+// cutLongest ends up to count of all that are in groups, those that were silent
+// longest and at least for so long, or for grace longer if their app waits for
+// an answer. It tells how many that were.
+func cutLongest(count int, atLeast, grace time.Duration, groups ...*opened) int {
 	type silent struct {
 		member ending
 		idle   time.Duration
@@ -68,12 +72,15 @@ func cutLongest(share int, groups ...*opened) int {
 	for _, group := range groups {
 		group.access.Lock()
 		for member := range group.members {
-			all = append(all, silent{member, member.Idle()})
+			idle := member.Idle()
+			if idle >= atLeast+grace || idle >= atLeast && !member.Waits() {
+				all = append(all, silent{member, idle})
+			}
 		}
 		group.access.Unlock()
 	}
 	slices.SortFunc(all, func(a, b silent) int { return cmp.Compare(b.idle, a.idle) })
-	all = all[:(len(all)+share-1)/share]
+	all = all[:min(count, len(all))]
 	for _, one := range all {
 		one.member.Cut()
 	}

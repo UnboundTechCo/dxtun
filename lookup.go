@@ -50,6 +50,7 @@ type lookupConn struct {
 
 func (c *lookupConn) Cut()                { c.Abort() }
 func (c *lookupConn) Idle() time.Duration { return c.asked.Ago() }
+func (c *lookupConn) Waits() bool         { return true } // we answer or end it soon
 
 // answerOver answers the lookups on an app's connection to port 53 (RFC 7766)
 // until it ends. When the first thing the app sends is no lookup, it gives

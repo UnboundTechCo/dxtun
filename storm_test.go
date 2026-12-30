@@ -10,6 +10,7 @@ import (
 	"os"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -20,7 +21,8 @@ import (
 // A storm: apps that come and go, break off, fall silent and send nonsense, a
 // proxy that goes wrong in every way it can, resets and other networks, all at
 // once. Nothing may get mixed up, everything works as soon as the proxy does
-// again, and nothing is left behind (A3, D4, D5, H2, H6, I3).
+// again, and nothing is left behind (A3, D4, D5, H2, H6, I3). The small device has
+// memory for 40 connections, so that new ones wait for others to end (J2).
 //
 // DXTUN_STORM says how long it lasts, such as 30m.
 func TestStorm(t *testing.T) {
@@ -36,8 +38,16 @@ func TestStorm(t *testing.T) {
 	for _, small := range []bool{false, true} { // with a split as well
 		t.Run(fmt.Sprintf("small %v", small), func(t *testing.T) {
 			s := &storm{t: t, counts: map[string]*[2]int{}, hello: tunneltest.QUICHello(t, strings.Repeat("long.", 40)+"example")}
+			var core atomic.Pointer[tunneltest.Core]
 			s.world = newWorld(t, func(c *Config) {
 				if small {
+					c.Left = func() int64 {
+						open := 0
+						if core := core.Load(); core != nil {
+							open = core.Connections()
+						}
+						return least + int64(40-open)*forOne
+					}
 					s.home = home(t)
 					c.Small = true
 					c.Split = split.Split{Mode: split.Exclude, Names: []split.Names{listed{"direct.example": true}}}
@@ -46,6 +56,7 @@ func TestStorm(t *testing.T) {
 					}
 				}
 			})
+			core.Store(s.core)
 			s.core.Internet = named{}
 			s.rage(during / 20)
 			before := s.leftBehind()
@@ -138,6 +149,9 @@ func (s *storm) calm(reset bool) {
 	within := 4 * time.Second
 	if tunneltest.Racing {
 		within *= 3
+	}
+	if s.memory != nil { // one more has to wait until others were silent for so long
+		within += finished + patience/2
 	}
 	for _, app := range apps {
 		if !app.always || app.name == "UDP" && !reset { // the proxy counts as one without UDP

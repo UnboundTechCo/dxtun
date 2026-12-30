@@ -5,7 +5,7 @@ import "time"
 // limits are the numbers a tunnel keeps to.
 type limits struct {
 	// connections and talks are how many TCP connections and UDP sockets of
-	// apps are open at once. One more ends the one that was silent longest.
+	// apps there are at once. One more ends the one that was silent longest.
 	connections, talks int
 	// window is what a TCP connection holds each way at most, and copy the
 	// size of the buffers that bytes are copied with.
@@ -46,15 +46,32 @@ const (
 	// leastQuiet is the shortest that quiet gives.
 	leastQuiet = 30 * time.Second
 	// scarce is how much memory has to be left where the system sets a limit.
-	// The core around the tunnel takes some too, and can't say how much.
+	// The core around the tunnel takes some too, and can't say how much. When
+	// new connections would leave less than plenty, others end that nobody
+	// needs. When they would leave less than least, they wait.
 	scarce = 8 << 20
-	// lookEach is how often that is looked at while packets come, and restAfter
-	// how long to wait with it after something was done.
+	plenty = 12 << 20
+	least  = 6 << 20
+	// lookEach is how often that is looked at while packets come or somebody
+	// waits, and restAfter how long to wait with it after something was done.
 	lookEach  = 250 * time.Millisecond
 	restAfter = time.Second
 	// letGo is how long the core may take to give back its part of connections
-	// that were ended. Xray keeps the other half of one for a second.
+	// that were ended. Xray keeps the other half of one for a second. While
+	// somebody waits it is seen sooner, and half of that is enough.
 	letGo = 3 * time.Second
+	// forOne is what a connection may take until it had its first answer, most
+	// of it in the core: with Xray and TLS it keeps 110 KB, and the first ones
+	// cost more than twice as much. few get in however little is left.
+	forOne = 256 << 10
+	few    = 16
+	// finished is how long a connection was idle when nobody needs it any more,
+	// and patience how much longer that takes while its app waits for an answer:
+	// on a slow network the first one may take some seconds.
+	finished = time.Second
+	patience = 4 * time.Second
+	// lookAgain is how often somebody looks for room while some wait.
+	lookAgain = 50 * time.Millisecond
 )
 
 // quiet is how long a UDP socket of an app may be silent before its way out

@@ -46,7 +46,7 @@ type Config struct {
 	Crashed func(cause any, stack []byte)
 	// Small keeps to the little memory that an iPhone gives a VPN. Left tells
 	// how many bytes of it the process may still take before the system ends
-	// it; nil where there is no such limit.
+	// it, and must be quick; nil where there is no such limit.
 	Small bool
 	Left  func() int64
 }

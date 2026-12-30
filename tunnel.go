@@ -30,6 +30,7 @@ type Tunnel struct {
 	names   *names.Names
 	stack   *stack.Stack
 	relay   *relay.Relay
+	memory  *memory // nil where the system sets no limit
 	// datagrams are buffers for UDP, each with room for its headers.
 	datagrams *socket.Buffers
 

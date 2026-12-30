@@ -44,10 +44,25 @@ it. So an app there learns after 2 seconds what other systems tell it at once.
 
 An iPhone ends a VPN extension that takes more than 50 MB, and that counts the
 whole process: dxtun, your proxy and everything else in it. So `Config.Small`
-keeps the buffers small, and `Config.Left` tells dxtun how much is left. Below
-8 MB it ends the connections that were idle longest, and apps open them again
-when they need them.
+keeps the buffers small, and `Config.Left` tells dxtun how much is left. With
+less than 12 MB it ends connections that nobody needs any more, and apps open
+them again when they do. With less than 6 MB new ones wait.
 
-This was tested on a Mac that counts like an iPhone. **It has not been measured
-on a real iPhone yet.** If you can, please
+The hardest case is a browser that opens many sites in the same moment. This is
+Xray with TLS as the proxy, on a Mac that counts like an iPhone, with a server
+50 ms away:
+
+| Sites at once | The rest of the process | Most memory | Without the waiting | All were there after |
+|---|---|---|---|---|
+| 40 | nothing | 24 MB | 24 MB | 0.3 seconds |
+| 174 | nothing | 36 MB | 36 MB | 0.8 seconds |
+| 500 | nothing | 42 MB | 65 MB | 6 seconds |
+| 40 | 15 MB | 39 MB | 39 MB | 0.4 seconds |
+| 174 | 15 MB | 43 MB | 50 MB | 4 seconds |
+| 500 | 15 MB | 45 MB | 80 MB | 20 seconds |
+
+So what else runs in the process counts as much as the connections: keep it
+small.
+
+**A real iPhone hasn't confirmed this yet.** If you can, please
 [tell us what you see](../CONTRIBUTING.md#try-it-on-a-device).

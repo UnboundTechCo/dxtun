@@ -13,8 +13,8 @@ import (
 	"github.com/UnboundTechCo/dxtun/tunneltest"
 )
 
-// J1: when memory runs short, connections end, those that were idle longest
-// first and no more than needed.
+// J1: when memory runs short, connections end that nobody needs, those that were
+// idle longest first and no more than needed.
 func TestMemoryRunsShort(t *testing.T) {
 	const enough = 6
 	var short atomic.Bool
@@ -38,8 +38,8 @@ func TestMemoryRunsShort(t *testing.T) {
 		echo(t, conns[i], "hello")
 		time.Sleep(5 * time.Millisecond)
 	}
+	time.Sleep(finished)
 	short.Store(true)
-	time.Sleep(lookEach)
 	echo(t, conns[7], "a packet, so that somebody looks")
 	if !tunneltest.Within(soon, func() bool { return strings.Contains(w.watched.log(), "ended 2 of 8") }) {
 		t.Fatalf("the log says %q", w.watched.log())

@@ -5,6 +5,7 @@ import (
 	"context"
 	"net/netip"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/UnboundTechCo/dxtun/clock"
@@ -18,7 +19,9 @@ type talk struct {
 	tunnel *Tunnel
 	ctx    context.Context // ends with the talk
 	stop   context.CancelFunc
-	moved  clock.Last // when a datagram went by last
+	moved  clock.Last  // when a datagram went by last
+	given  atomic.Bool // whether that one was for the app
+	inLine atomic.Bool // set while it waits for memory
 	exits  exits
 
 	access sync.Mutex
@@ -49,13 +52,23 @@ func newTalk(tunnel *Tunnel, between parties) *talk {
 	return k
 }
 
-// Idle is how long no datagram went by.
-func (k *talk) Idle() time.Duration { return k.moved.Ago() }
+// Idle is how long no datagram went by. A talk that waits for memory takes none,
+// so nobody has to end it.
+func (k *talk) Idle() time.Duration {
+	if k.inLine.Load() {
+		return 0
+	}
+	return k.moved.Ago()
+}
+
+// Waits tells whether the app sent the last datagram.
+func (k *talk) Waits() bool { return !k.given.Load() }
 
 // take sends a datagram at once when its way is known and open, and otherwise
 // has it wait for that. It answers false when the talk is over.
 func (k *talk) take(destination netip.AddrPort, payload []byte) bool {
 	k.moved.Again()
+	k.given.Store(false)
 	k.access.Lock()
 	defer k.access.Unlock()
 	if k.over {

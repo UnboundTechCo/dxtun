@@ -15,6 +15,7 @@ import (
 // idle phone is left asleep.
 type memory struct {
 	device.Device
+	room
 	tunnel *Tunnel
 	start  time.Time
 	again  atomic.Int64 // when to look again, in nanoseconds after start
@@ -28,14 +29,37 @@ func (t *Tunnel) watchMemory(from device.Device) device.Device {
 	}
 	m := &memory{Device: from, tunnel: t, start: time.Now()}
 	m.ended.Store(-int64(letGo))
+	t.memory = m
 	return m
+}
+
+// sinceEnded is how long ago connections were ended for the memory.
+func (m *memory) sinceEnded() time.Duration {
+	return time.Since(m.start) - time.Duration(m.ended.Load())
+}
+
+// endQuarter ends a quarter of the connections and at least so many, those that
+// cutLongest picks. It tells how many that were.
+func (m *memory) endQuarter(count int, atLeast, grace time.Duration) (ended int) {
+	t := m.tunnel
+	open := t.flows.count() + t.talks.opened.count()
+	ended = cutLongest(max(count, (open+3)/4), atLeast, grace, t.flows, t.talks.opened)
+	m.coming.Store(int64(ended))
+	if ended > 0 {
+		m.ended.Store(int64(time.Since(m.start)))
+		// Others wait for this, and nobody waits for a slow log.
+		t.tasks.Go(func() {
+			t.journal.warn(fmt.Sprintf("memory ran short: ended %d of %d connections", ended, open))
+		})
+	}
+	return ended
 }
 
 // isShort tells whether something has to be done. The core still holds its part
 // of the connections that were just ended, so for a while less is enough.
 func (m *memory) isShort() bool {
 	left := m.tunnel.config.Left()
-	if time.Since(m.start) < time.Duration(m.ended.Load())+letGo {
+	if m.sinceEnded() < letGo {
 		return left < scarce/2
 	}
 	return left < scarce
@@ -57,16 +81,20 @@ func (m *memory) Read(frames [][]byte) ([][]byte, error) {
 }
 
 // relieve gives back what nobody uses. If that is not enough, it ends a quarter
-// of the connections, those that were idle longest.
+// of the connections, those that were idle longest. Only when hardly anything is
+// left it also ends such that somebody needs.
 func (m *memory) relieve() {
-	t := m.tunnel
-	debug.FreeOSMemory()
+	m.access.Lock() // makeRoom does the same, and only one of them has to
+	defer m.access.Unlock()
+	m.giveBack(true)
 	if m.isShort() {
-		open := t.flows.count() + t.talks.opened.count()
-		ended := cutLongest(4, t.flows, t.talks.opened)
-		m.ended.Store(int64(time.Since(m.start)))
-		debug.FreeOSMemory()
-		t.journal.warn(fmt.Sprintf("memory ran short: ended %d of %d connections", ended, open))
+		atLeast, grace := finished, patience
+		if m.tunnel.config.Left() < scarce/2 {
+			atLeast, grace = 0, 0
+		}
+		if m.endQuarter(0, atLeast, grace) > 0 {
+			debug.FreeOSMemory()
+		}
 	}
 	m.rest(restAfter)
 }

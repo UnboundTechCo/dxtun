@@ -5,6 +5,7 @@ import (
 	"io"
 	"net"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/UnboundTechCo/dxtun/clock"
@@ -18,7 +19,8 @@ type Flow struct {
 	remote         *net.TCPConn
 	sent, received Count
 
-	moved clock.Last // when bytes did last
+	moved clock.Last  // when bytes did last
+	given atomic.Bool // whether the last of them reached the app
 	over  sync.Once
 
 	access sync.Mutex
@@ -63,6 +65,9 @@ func (f *Flow) Cut() {
 // Idle is how long no byte has moved.
 func (f *Flow) Idle() time.Duration { return f.moved.Ago() }
 
+// Waits tells whether the app waits for an answer, or still has to take one.
+func (f *Flow) Waits() bool { return !f.given.Load() }
+
 // up moves what the app sends.
 func (f *Flow) up(first []byte) error {
 	if len(first) > 0 {
@@ -95,6 +100,7 @@ func (f *Flow) upOnce() error {
 
 func (f *Flow) toRemote(bytes []byte) error {
 	f.moved.Again()
+	f.given.Store(false)
 	_, err := f.remote.Write(bytes)
 	if err == nil {
 		f.sent(len(bytes))
@@ -130,8 +136,10 @@ func (f *Flow) toApp(bytes []byte) error {
 		return f.app.CloseWrite()
 	}
 	f.moved.Again()
+	f.given.Store(false)
 	_, err := f.app.Write(bytes)
 	if err == nil {
+		f.given.Store(true)
 		f.received(len(bytes))
 	}
 	return err

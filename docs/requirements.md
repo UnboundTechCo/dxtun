@@ -155,8 +155,13 @@ The first line that fits decides:
 ## J. iPhone and iPad
 
 - **J1** The system ends a VPN extension at 50 MB, the core included. When
-  memory runs short the tunnel closes connections, the longest idle first, and
-  gives the memory back.
+  memory runs short the tunnel gives back what nobody uses. Then it closes
+  connections that nobody needs any more, the longest idle first, and only when
+  hardly anything is left others too.
+- **J2** Connections that begin at the same moment stay within that, too. A new
+  one waits until there is memory for it: first come, first served. So that it
+  rarely has to wait, others end before that nobody needs any more. One whose
+  app still waits for an answer has more time. A few always get in.
 
 ## K. Windows and Linux
 

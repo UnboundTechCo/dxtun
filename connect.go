@@ -8,6 +8,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/UnboundTechCo/dxtun/clock"
 	"github.com/UnboundTechCo/dxtun/peek"
 	"github.com/UnboundTechCo/dxtun/relay"
 	"github.com/UnboundTechCo/dxtun/rules"
@@ -31,25 +32,43 @@ func (h *handler) Connect(request *stack.Request) {
 			return
 		}
 	}
+	refuse := func() {
+		if app != nil {
+			app.Abort()
+		}
+	}
 	flow.Names = t.names.Of(request.Destination.Addr())
 	way := t.rules.Decide(flow)
-	if way == rules.AskName {
-		// What the app sends tells the name, and it only sends once it is
-		// connected.
-		if app == nil {
-			if app = accept(era, request); app == nil {
-				return
-			}
+	if way == rules.Refuse {
+		refuse()
+		return
+	}
+	taken, err := t.waitForRoom(era)
+	if err != nil {
+		refuse()
+		return
+	}
+	defer taken.leave()
+	era, stop := context.WithCancel(era)
+	defer stop()
+	begun := &attempt{began: clock.Now(), stop: stop}
+	t.flows.add(begun)
+	defer t.flows.remove(begun)
+	// What an app sends tells the name, and it only sends once it is connected.
+	// And while it had to wait for memory, it may have given up.
+	if app == nil && (way == rules.AskName || taken.waited) {
+		if app = accept(era, request); app == nil {
+			return
 		}
+	}
+	if way == rules.AskName {
 		first, flow.Names = readName(app, first)
 		flow.Last = true
 		way = t.rules.Decide(flow)
 	}
 	remote, sent, received, err := t.open(era, way, request.Destination)
 	if err != nil {
-		if app != nil {
-			app.Abort()
-		}
+		refuse()
 		return
 	}
 	if app == nil {
@@ -58,14 +77,25 @@ func (h *handler) Connect(request *stack.Request) {
 			return
 		}
 	}
-	joined := t.relay.Flow(app, remote, sent, received)
+	joined := t.relay.Flow(app, remote, sent, taken.watch(received))
+	t.flows.remove(begun)
 	t.flows.add(joined)
 	defer t.flows.remove(joined)
 	if era.Err() != nil {
-		joined.Cut() // a reset came meanwhile
+		joined.Cut() // a reset came meanwhile, or begun was ended
 	}
 	joined.Run(first)
 }
+
+// attempt is a connection that isn't open yet.
+type attempt struct {
+	began clock.Last
+	stop  context.CancelFunc
+}
+
+func (a *attempt) Idle() time.Duration { return a.began.Ago() }
+func (a *attempt) Waits() bool         { return true }
+func (a *attempt) Cut()                { a.stop() }
 
 func accept(era context.Context, request *stack.Request) *stack.Conn {
 	ctx, cancel := context.WithTimeout(era, acceptWithin)
@@ -83,6 +113,13 @@ func (t *Tunnel) owner(network string, source, destination netip.AddrPort) strin
 		return ""
 	}
 	return t.config.Owner(network, source, destination)
+}
+
+// waitForRoom waits until there is memory for one more connection (J2).
+func (t *Tunnel) waitForRoom(era context.Context) (*place, error) {
+	ctx, cancel := context.WithTimeout(era, openWithin)
+	defer cancel()
+	return t.memory.enter(ctx)
 }
 
 // open opens the connection that goes on from here.

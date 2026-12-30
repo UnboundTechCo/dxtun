@@ -38,8 +38,8 @@ iOS, macOS, Linux and Windows.
 - **UDP for calls and games.** One socket of an app keeps one way out, whoever it
   talks to.
 - **Light enough for a phone.** Idle connections hold no buffers, and nothing runs
-  while nothing happens. With little memory left it closes the longest idle
-  connections before the system ends the whole VPN.
+  while nothing happens. With little memory left it closes connections that nobody
+  needs any more, and new ones wait a moment, before the system ends the whole VPN.
 - **No surprises.** No global state. A bug ends the tunnel, not your app. `Close`
   returns within 5 seconds and leaves nothing behind. It never reconnects by
   itself, and its log never names a site.
