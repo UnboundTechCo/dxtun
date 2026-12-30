@@ -1,4 +1,4 @@
-# Checks every pull request and every push to dev, on GitHub's machines. Your own
+# Checks every pull request and every push to dev or main, on GitHub's machines. Your own
 # computer runs the same: ./tools/check.sh
 #
 # A private copy of this repository runs it only by hand, since minutes cost there.

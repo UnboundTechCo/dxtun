@@ -24,10 +24,13 @@ You need Go 1.27 and bash. Linux, macOS or Windows with WSL all work.
 
 ```sh
 git clone https://github.com/YOUR-NAME/dxtun && cd dxtun
-git switch dev
+git remote add upstream https://github.com/UnboundTechCo/dxtun
+git fetch upstream
+git switch --no-track -c my-change upstream/dev   # your fork may have only main
 ./setup-hooks.sh          # once: runs the checks before every push
 go test ./...             # about a minute
 ./tools/check.sh          # what a pull request has to pass
+git push -u origin my-change
 ```
 
 ## Find your way
