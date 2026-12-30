@@ -97,8 +97,9 @@ tunnel, err := dxtun.Start(dxtun.Config{
 	// Your SOCKS5 proxy, and the DNS server to ask through it.
 	Proxy:    netip.MustParseAddrPort("127.0.0.1:1080"),
 	Resolver: netip.MustParseAddrPort("1.1.1.1:53"),
-	// Android: calls VpnService.protect. Other systems don't need it.
-	Prepare: protect,
+	// Android: keeps the engine's own connections out of the VPN. protect calls
+	// VpnService.protect. Other systems don't need it.
+	Prepare: func(_ string, socket uintptr) error { return protect(int(socket)) },
 })
 ```
 
