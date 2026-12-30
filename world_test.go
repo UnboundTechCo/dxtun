@@ -4,11 +4,13 @@ package dxtun
 
 import (
 	"context"
+	"errors"
 	"io"
 	"net"
 	"net/netip"
 	"runtime"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 
@@ -144,12 +146,15 @@ func home(t testing.TB) string {
 	if err != nil {
 		t.Fatal(err)
 	}
+	t.Cleanup(func() { listener.Close() })
 	address := listener.Addr().String()
 	packets, err := net.ListenPacket("udp4", address)
-	if err != nil {
+	if errors.Is(err, syscall.EADDRINUSE) {
+		return home(t) // another program has this port for UDP
+	} else if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { listener.Close(); packets.Close() })
+	t.Cleanup(func() { packets.Close() })
 	go func() {
 		for {
 			conn, err := listener.Accept()

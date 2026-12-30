@@ -5,6 +5,7 @@ package dxtun
 import (
 	"errors"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"github.com/UnboundTechCo/dxtun/direct"
@@ -36,15 +37,20 @@ func TestDirect(t *testing.T) {
 // F1: a socket that the system keeps in the tunnel is not used. The log says so,
 // unless there is simply no network.
 func TestNotPrepared(t *testing.T) {
-	why := direct.ErrNoNetwork
+	var network atomic.Bool
 	w := newWorld(t, func(c *Config) {
-		c.Prepare = func(string, uintptr) error { return why }
+		c.Prepare = func(string, uintptr) error {
+			if network.Load() {
+				return errors.New("not at home")
+			}
+			return direct.ErrNoNetwork
+		}
 	})
 	w.refused(t, home(t))
 	if log := w.watched.log(); log != "" {
 		t.Errorf("without a network the log says %q", log)
 	}
-	why = errors.New("not at home")
+	network.Store(true)
 	w.refused(t, home(t))
 	if len(w.core.Streams()) > 0 {
 		t.Error("it went another way")
