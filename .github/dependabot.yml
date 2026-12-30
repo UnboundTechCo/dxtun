@@ -1,0 +1,15 @@
+# Suggests newer versions once a month, all in one pull request for each kind.
+# gVisor changes its interface often and has no versions, so it is updated by hand.
+version: 2
+updates:
+  - package-ecosystem: gomod
+    directory: /
+    target-branch: dev
+    schedule: { interval: monthly }
+    ignore: [{ dependency-name: gvisor.dev/gvisor }]
+    groups: { modules: { patterns: ["*"] } }
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: dev
+    schedule: { interval: monthly }
+    groups: { actions: { patterns: ["*"] } }

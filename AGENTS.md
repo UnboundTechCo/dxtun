@@ -67,6 +67,9 @@ left out.
 
 ## How a change gets in
 
+- `dev` is where the work happens. `main` is what people use and what visitors see first:
+  maintainers move it forward from `dev` when every check has passed there, those on real
+  computers too. Never push to it or open a pull request into it.
 - Contributors: fork, branch from `dev`, one change per pull request, into `dev`.
 - UnboundTech's team: small commits straight to an up-to-date `dev`, checks passed, no feature
   branches in this repository.

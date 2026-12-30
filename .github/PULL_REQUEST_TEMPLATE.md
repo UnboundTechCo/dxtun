@@ -8,6 +8,7 @@
 
 ## Before you send it
 
+- [ ] It goes into `dev`, not into `main`
 - [ ] `./tools/check.sh` passes
 - [ ] New behavior has a test that names its line in `docs/requirements.md`
 - [ ] I wrote this myself or may pass it on, and everyone may use it under the MIT licence

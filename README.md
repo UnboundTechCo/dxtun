@@ -78,7 +78,7 @@ build\desktop.exe -proxy 127.0.0.1:1080 -own ssh
 ## Use it in your app
 
 ```sh
-go get github.com/UnboundTechCo/dxtun@dev
+go get github.com/UnboundTechCo/dxtun@latest
 ```
 
 On Android, iOS and macOS your app opens the VPN interface and hands over its

@@ -7,10 +7,11 @@ phone, a better sentence in the docs: all of it helps.
 
 1. For anything bigger than a small fix, open an issue first, so that nobody works
    for nothing.
-2. Fork, and start a branch from `dev`.
+2. Fork, and start a branch from `dev`. That is where the work happens. `main` is what
+   has passed every test, and what people use.
 3. Make one change, with a test.
 4. Run `./tools/check.sh`.
-5. Open a pull request into `dev`.
+5. Open a pull request into `dev`. GitHub suggests `main`, so please change that.
 
 If nobody answers for two weeks, please write a comment to remind us.
 
@@ -23,6 +24,7 @@ You need Go 1.27 and bash. Linux, macOS or Windows with WSL all work.
 
 ```sh
 git clone https://github.com/YOUR-NAME/dxtun && cd dxtun
+git switch dev
 ./setup-hooks.sh          # once: runs the checks before every push
 go test ./...             # about a minute
 ./tools/check.sh          # what a pull request has to pass
