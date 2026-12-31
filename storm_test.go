@@ -150,7 +150,7 @@ func (s *storm) calm(reset bool) {
 		within *= 3
 	}
 	if s.memory != nil { // one more has to wait until others were silent for so long
-		within += finished + patience - hurry
+		within += finished + patience
 	}
 	for _, app := range apps {
 		if !app.always || app.name == "UDP" && !reset { // the proxy counts as one without UDP

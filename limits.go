@@ -68,7 +68,8 @@ const (
 	// finished is how long a connection was idle when nobody needs it any more,
 	// and patience how much longer that takes while its app waits for an answer:
 	// on a slow network that may take some seconds. The longer a new one waits
-	// for memory, the shorter this is for all others, by up to hurry.
+	// for memory, the sooner nobody needs the others, by up to hurry. Who waits
+	// for an answer keeps all of that time.
 	finished = 3 * time.Second
 	patience = 2 * time.Second
 	hurry    = 2 * time.Second

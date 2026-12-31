@@ -161,8 +161,8 @@ The first line that fits decides:
 - **J2** Connections that begin at the same moment stay within that, too. A new
   one waits until there is memory for it: first come, first served. So that it
   rarely has to wait, others end before that nobody needs any more. One whose
-  app still waits for an answer, or for the rest of one, has more time. A few
-  always get in.
+  app still waits for an answer, or for the rest of one, has more time, however
+  long the new one waits. A few always get in.
 
 ## K. Windows and Linux
 

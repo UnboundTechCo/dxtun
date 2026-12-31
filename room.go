@@ -134,8 +134,8 @@ func (m *memory) giveBack(waits bool) bool {
 // they were or for as long as the core may take.
 func (m *memory) makeRoom() {
 	if m.coming.Load() <= 0 || m.sinceEnded() >= letGo/2 {
-		waited := time.Since(m.line[0].came)
-		m.endQuarter(len(m.line), finished-min(waited, hurry), patience)
+		sooner := min(time.Since(m.line[0].came), hurry)
+		m.endQuarter(len(m.line), finished-sooner, patience+sooner)
 	}
 }
 

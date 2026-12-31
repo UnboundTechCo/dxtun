@@ -152,11 +152,15 @@ the time, and in a storm it had no answer after 6 seconds. So the tunnel asks th
 app of one that had to wait whether it is still there, and only then opens the
 connection.
 
-*The longer the first in line waits, the sooner others end.* After 2 seconds it is
-1 second for those that had their answer instead of 3, and 3 instead of 5 for
-those that wait for one: after a proxy that fell silent there are only such. Not
-less: with a server 300 ms away and little memory, 126 of 174 sites ended before
-their first answer when it went down to one second.
+*The longer the first in line waits, the sooner others end*, but only those that
+had their answer: after 2 seconds it is 1 second for them instead of 3. Those that
+wait for one keep their 5 seconds. Some servers let in only a few new connections a
+second. The others of a burst then have their first answer when the device has
+asked again, after 1 to 5 seconds. With a server that lets in 6 a second, 100
+sites opened at once and 12 seconds to come, 77 came with this rule and 66 when it
+went down to 3 seconds. With 15 a second and 174 sites, all of them came instead of
+161. The price: after a proxy that fell silent with the memory full, a new
+connection waits up to 5 seconds until the silent ones end.
 
 *A few get in however little is left.* With so few it isn't the connections that
 take the memory, and the device would be without internet.

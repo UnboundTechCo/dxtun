@@ -134,8 +134,8 @@ func TestOnesThatWaitMakeRoom(t *testing.T) {
 		}
 		time.Sleep(away) // until the proxy has heard them all
 		w.core.GoWrong(tunneltest.NoFault)
-		_, err := w.getsIn(t, finished+patience)
-		took, least := time.Since(began), finished+patience-hurry
+		_, err := w.getsIn(t, finished+patience+soon)
+		took, least := time.Since(began), finished+patience
 		if err != nil || took < least || took > least+finished/3 {
 			t.Errorf("%s: one more had %v after %v", what, err, took)
 		}

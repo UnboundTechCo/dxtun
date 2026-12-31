@@ -34,6 +34,47 @@ func (d distant) Packet(address netip.AddrPort, payload []byte, answer func(neti
 	time.AfterFunc(away, func() { d.Everywhere.Packet(address, payload, answer) })
 }
 
+// crowded is an internet that lets in only a few at once: who comes in its first
+// second has the answer late.
+type crowded struct {
+	tunneltest.Everywhere
+	opened time.Time
+}
+
+func (c crowded) Stream(address netip.AddrPort) func(context.Context, net.Conn) {
+	serve := c.Everywhere.Stream(address)
+	return func(ctx context.Context, conn net.Conn) {
+		if time.Since(c.opened) < time.Second {
+			time.Sleep(finished + patience/2)
+		}
+		serve(ctx, conn)
+	}
+}
+
+// J2: a server that so many ask at once answers late. Until then none of them
+// ends for those that wait for memory, and these get in after that.
+func TestALateAnswerIsWaitedFor(t *testing.T) {
+	const count = 2 * few
+	w := full(t, crowded{opened: time.Now()})
+	var failed atomic.Int32
+	inParallel(count, count, func(int) {
+		conn, err := w.phone.Dial(t.Context(), someone)
+		if err != nil {
+			failed.Add(1)
+			return
+		}
+		defer conn.Close()
+		conn.SetDeadline(time.Now().Add(finished + patience + soon))
+		io.WriteString(conn, "hello")
+		if _, err := conn.Read(make([]byte, 100)); err != nil {
+			failed.Add(1)
+		}
+	})
+	if failed := failed.Load(); failed > 0 {
+		t.Errorf("%d of %d failed\n%s", failed, count, w.watched.log())
+	}
+}
+
 // limited is a world whose core takes forEach bytes for every connection. left
 // is what is left then. Half of the time until the answer comes it takes them,
 // and as long after its end it still holds them.
