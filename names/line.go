@@ -31,9 +31,10 @@ type waiting struct {
 	answered chan *answer // closed without one when the line ends
 }
 
-// lineIdle is how long a line without lookups stays open. An old silent
-// connection is what networks drop without telling.
-const lineIdle = 30 * time.Second
+// lineIdle is how long a line without lookups stays open. The resolvers at
+// 1.1.1.1 and 9.9.9.9 close one 10 seconds after its last lookup, measured in
+// December 2026, and the rest is for the way there on a slow network.
+const lineIdle = 8 * time.Second
 
 var errLineEnded = errors.New("the connection to the resolver ended")
 
