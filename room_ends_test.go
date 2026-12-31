@@ -3,8 +3,10 @@
 package dxtun
 
 import (
+	"context"
 	"io"
 	"net"
+	"net/netip"
 	"runtime"
 	"strings"
 	"sync/atomic"
@@ -26,9 +28,8 @@ func TestEnoughMakeRoom(t *testing.T) {
 		return all - taken
 	})
 	used := w.dial(t, "93.184.216.34:7")
-	used.SetDeadline(time.Now().Add(10 * finished))
 	inParallel(open-1, 20, func(int) { echo(t, w.dial(t, "93.184.216.34:7"), "hello") })
-	for began := time.Now(); time.Since(began) < 2*finished; time.Sleep(finished / 5) {
+	for began := time.Now(); time.Since(began) < finished+away; time.Sleep(away) {
 		echo(t, used, "still here")
 	}
 	download.Store(true)
@@ -100,24 +101,43 @@ func TestWhatNobodyUsesComesFirst(t *testing.T) {
 	}
 }
 
-// J2: one that isn't open yet makes room as well, when the proxy is silent. But
-// on a slow network the first answer takes a while, so it has longer for that.
-func TestAnAttemptMakesRoom(t *testing.T) {
+// half is an internet that sends only the beginning of an answer on portHalf.
+type half struct{ tunneltest.Everywhere }
+
+const portHalf = 8
+
+func (h half) Stream(address netip.AddrPort) func(context.Context, net.Conn) {
+	if address.Port() != portHalf {
+		return h.Everywhere.Stream(address)
+	}
+	return func(_ context.Context, conn net.Conn) {
+		conn.Write([]byte{23, 3, 3, 1, 0, 'a', ' ', 'r', 'e', 'c', 'o', 'r', 'd'})
+		io.Copy(io.Discard, conn)
+	}
+}
+
+// J2: those whose app waits make room as well, when the proxy is silent. But on a
+// slow network an answer takes a while, so they have longer.
+func TestOnesThatWaitMakeRoom(t *testing.T) {
 	w := full(t)
+	w.core.Internet = half{}
 	for what, begin := range map[string]func(){
-		"TCP": func() { go w.phone.Dial(t.Context(), someone) },
-		"UDP": func() { io.WriteString(w.talk(t, someone), "hello") },
+		"TCP that isn't open": func() { w.core.GoWrong(tunneltest.Silent); go w.phone.Dial(t.Context(), someone) },
+		"UDP":                 func() { w.core.GoWrong(tunneltest.Silent); io.WriteString(w.talk(t, someone), "hello") },
+		"half an answer":      func() { w.dial(t, "93.184.216.34:8").Read(make([]byte, 20)) },
 	} {
-		w.core.GoWrong(tunneltest.Silent)
+		began := time.Now()
 		for range few {
 			begin()
 		}
-		if !tunneltest.Within(soon, func() bool { return w.memory.places() == [3]int{0, few, few} }) {
+		if !tunneltest.Within(soon, func() bool { return w.memory.places()[1] == few && w.core.Connections() == few }) {
 			t.Fatalf("%s: %v wait, are inside and are opening", what, w.memory.places())
 		}
+		time.Sleep(away) // until the proxy has heard them all
 		w.core.GoWrong(tunneltest.NoFault)
-		took, err := w.getsIn(t, finished+patience)
-		if err != nil || took < finished+patience/2-away || took > finished+patience*3/4 {
+		_, err := w.getsIn(t, finished+patience)
+		took, least := time.Since(began), finished+patience-hurry
+		if err != nil || took < least || took > least+finished/3 {
 			t.Errorf("%s: one more had %v after %v", what, err, took)
 		}
 		w.Reset()
@@ -134,11 +154,10 @@ func TestOneInLineStays(t *testing.T) {
 	inside := make([]net.Conn, few)
 	for i := range inside {
 		inside[i] = w.dial(t, someone)
-		inside[i].SetDeadline(time.Now().Add(10 * finished))
 	}
 	waiting := w.talk(t, someone)
 	io.WriteString(waiting, "hello")
-	for began := time.Now(); time.Since(began) < 2*finished+patience/2; time.Sleep(finished / 4) {
+	for began := time.Now(); time.Since(began) < finished+patience/2; time.Sleep(away) {
 		for _, conn := range inside {
 			echo(t, conn, "in use")
 		}

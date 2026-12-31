@@ -54,15 +54,22 @@ Xray with TLS as the proxy, on a Mac that counts like an iPhone, with a server
 
 | Sites at once | The rest of the process | Most memory | Without the waiting | All were there after |
 |---|---|---|---|---|
-| 40 | nothing | 24 MB | 24 MB | 0.3 seconds |
-| 174 | nothing | 36 MB | 36 MB | 0.8 seconds |
-| 500 | nothing | 42 MB | 65 MB | 6 seconds |
+| 40 | nothing | 24 MB | 24 MB | 0.4 seconds |
+| 174 | nothing | 36 MB | 36 MB | 0.9 seconds |
+| 500 | nothing | 43 MB | 65 MB | 6 seconds |
 | 40 | 15 MB | 39 MB | 39 MB | 0.4 seconds |
-| 174 | 15 MB | 43 MB | 50 MB | 4 seconds |
-| 500 | 15 MB | 45 MB | 80 MB | 20 seconds |
+| 174 | 15 MB | 43 MB | 50 MB | 5 seconds |
+| 500 | 15 MB | 46 MB | 80 MB | 21 seconds |
 
 So what else runs in the process counts as much as the connections: keep it
-small.
+small. The memory doesn't creep up when it happens again: beside 15 MB of others,
+174 sites took 43 MB each of five times in the same process.
+
+**If you measure it on a Mac:** there, but not on an iPhone, Go locks the signal
+stack of each thread. From then on macOS ignores what Go gives back in the same
+region of memory. In our tests that looked like 12 MB that never came back. A
+function `mlock` of your own that does nothing, in the C code of the test program,
+prevents it.
 
 **A real iPhone hasn't confirmed this yet.** If you can, please
 [tell us what you see](../CONTRIBUTING.md#try-it-on-a-device).

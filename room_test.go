@@ -56,7 +56,8 @@ func TestAFewAlwaysGetIn(t *testing.T) {
 		t.Errorf("one that waited for a reset had %v after %v", err, took)
 	}
 	fill()
-	if took, err := w.getsIn(t, soon); err != nil || took < finished/2 || took > 2*finished {
+	// They are idle for as long as it waits, and that makes it shorter.
+	if took, err := w.getsIn(t, soon); err != nil || took < finished/2-away || took > finished {
 		t.Errorf("one more had %v after %v", err, took)
 	}
 }

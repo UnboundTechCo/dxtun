@@ -130,14 +130,12 @@ func (m *memory) giveBack(waits bool) bool {
 }
 
 // makeRoom ends a quarter of the connections, or more if more wait, of those that
-// nobody needs. The longer the first in line waits, the less patience there is
-// with others that wait for an answer, down to half. None end while those that
-// ended last make room, for as many as they were or for as long as the core may
-// take.
+// nobody needs. None end while those that ended last make room, for as many as
+// they were or for as long as the core may take.
 func (m *memory) makeRoom() {
 	if m.coming.Load() <= 0 || m.sinceEnded() >= letGo/2 {
-		grace := max(patience/2, patience-time.Since(m.line[0].came))
-		m.endQuarter(len(m.line), finished, grace)
+		waited := time.Since(m.line[0].came)
+		m.endQuarter(len(m.line), finished-min(waited, hurry), patience)
 	}
 }
 

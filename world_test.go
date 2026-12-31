@@ -127,6 +127,7 @@ func (w *world) refused(t *testing.T, address string) {
 // echo sends text over conn and expects it back.
 func echo(t testing.TB, conn net.Conn, text string) {
 	t.Helper()
+	conn.SetDeadline(time.Now().Add(soon))
 	if _, err := io.WriteString(conn, text); err != nil {
 		t.Fatal(err)
 	}

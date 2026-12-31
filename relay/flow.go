@@ -19,9 +19,10 @@ type Flow struct {
 	remote         *net.TCPConn
 	sent, received Count
 
-	moved clock.Last  // when bytes did last
-	given atomic.Bool // whether the last of them reached the app
-	over  sync.Once
+	moved   clock.Last // when bytes did last
+	records records
+	given   atomic.Bool // whether the app has the last of them, and a whole answer
+	over    sync.Once
 
 	access sync.Mutex
 	halves int // how many sides have nothing more to send
@@ -65,7 +66,8 @@ func (f *Flow) Cut() {
 // Idle is how long no byte has moved.
 func (f *Flow) Idle() time.Duration { return f.moved.Ago() }
 
-// Waits tells whether the app waits for an answer, or still has to take one.
+// Waits tells whether the app waits for an answer, for the rest of one, or still
+// has to take it.
 func (f *Flow) Waits() bool { return !f.given.Load() }
 
 // up moves what the app sends.
@@ -139,7 +141,7 @@ func (f *Flow) toApp(bytes []byte) error {
 	f.given.Store(false)
 	_, err := f.app.Write(bytes)
 	if err == nil {
-		f.given.Store(true)
+		f.given.Store(f.records.whole(bytes))
 		f.received(len(bytes))
 	}
 	return err

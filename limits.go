@@ -67,9 +67,11 @@ const (
 	few    = 16
 	// finished is how long a connection was idle when nobody needs it any more,
 	// and patience how much longer that takes while its app waits for an answer:
-	// on a slow network the first one may take some seconds.
-	finished = time.Second
-	patience = 4 * time.Second
+	// on a slow network that may take some seconds. The longer a new one waits
+	// for memory, the shorter this is for all others, by up to hurry.
+	finished = 3 * time.Second
+	patience = 2 * time.Second
+	hurry    = 2 * time.Second
 	// lookAgain is how often somebody looks for room while some wait.
 	lookAgain = 50 * time.Millisecond
 )

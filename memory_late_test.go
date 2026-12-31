@@ -43,7 +43,9 @@ func TestMemoryComesBackLate(t *testing.T) {
 				}
 			}
 			last := w.dial(t, answers)
-			time.Sleep(finished)
+			if test.to == answers {
+				time.Sleep(finished)
+			}
 			short.Store(true)
 			for start := time.Now(); time.Since(start) < restAfter+3*lookEach; time.Sleep(lookEach / 5) {
 				echo(t, last, "a packet, so that somebody looks")
