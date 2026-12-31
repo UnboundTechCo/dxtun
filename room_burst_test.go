@@ -41,8 +41,7 @@ func limited(t *testing.T, left func(taken int64) int64) *world {
 	var taken atomic.Int64
 	w := newWorld(t, func(c *Config) {
 		c.Small, c.Left = true, func() int64 { return left(taken.Load()) }
-	})
-	w.core.Internet = distant{}
+	}, distant{})
 	const look, late = 10 * time.Millisecond, int(away / 2 / (10 * time.Millisecond))
 	done, ended := make(chan struct{}), make(chan struct{})
 	go func() {

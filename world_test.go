@@ -28,18 +28,22 @@ type world struct {
 	watched *watched
 }
 
-// newWorld starts a tunnel like a VPN app does. When the test ends, nothing of
-// it may be left.
-func newWorld(t testing.TB, change func(*Config)) *world {
+// newWorld starts a tunnel like a VPN app does, with a proxy that has everything
+// behind it, or behind if that is given. When the test ends, nothing of it may be
+// left.
+func newWorld(t testing.TB, change func(*Config), behind ...tunneltest.Internet) *world {
 	t.Helper()
-	return newWorldOf(t, 4064, change)
+	return newWorldOf(t, 4064, change, behind...)
 }
 
-func newWorldOf(t testing.TB, mtu int, change func(*Config)) *world {
+func newWorldOf(t testing.TB, mtu int, change func(*Config), behind ...tunneltest.Internet) *world {
 	t.Helper()
 	before := runtime.NumGoroutine()
 	w := &world{core: tunneltest.NewCore(t), watched: &watched{}}
 	w.core.SharePorts()
+	for _, internet := range behind {
+		w.core.Internet = internet
+	}
 	tunneltest.FewWorkers(func() { w.phone = tunneltest.NewPhone(t, mtu) })
 	outside := runtime.NumGoroutine() - before
 	borrowed, err := device.Borrow(w.phone.Descriptor)

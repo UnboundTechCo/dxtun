@@ -21,8 +21,7 @@ import (
 // resolver behind the proxy, over TCP and one connection.
 func TestLookups(t *testing.T) {
 	names := &tunneltest.Resolver{Addresses: map[string]netip.Addr{"a.example": netip.MustParseAddr("192.0.2.7")}}
-	w := newWorld(t, nil)
-	w.core.Internet = tunneltest.Everywhere{Names: names}
+	w := newWorld(t, nil, tunneltest.Everywhere{Names: names})
 	for _, server := range []string{tunneltest.DNS.String(), tunneltest.DNS6.String(), "8.8.8.8:53"} {
 		if got := first(w.resolve(t, server, "a.example.", dnsmessage.TypeA)); got != "192.0.2.7" {
 			t.Errorf("%s: %q", server, got)
@@ -78,8 +77,7 @@ func TestLookupsOverTCP(t *testing.T) {
 
 // C2: what is on port 53 and is no lookup goes on like everything else.
 func TestPort53WithoutLookups(t *testing.T) {
-	w := newWorld(t, nil)
-	w.core.Internet = everyPort{}
+	w := newWorld(t, nil, everyPort{})
 	echo(t, w.dial(t, "192.0.2.1:53"), "SSH-2.0-OpenSSH_9.9 and more\r\n")
 	echo(t, w.dial(t, "192.0.2.1:53"), "short")
 	echo(t, w.talk(t, "192.0.2.1:53"), "not a lookup")

@@ -119,8 +119,7 @@ func (h half) Stream(address netip.AddrPort) func(context.Context, net.Conn) {
 // J2: those whose app waits make room as well, when the proxy is silent. But on a
 // slow network an answer takes a while, so they have longer.
 func TestOnesThatWaitMakeRoom(t *testing.T) {
-	w := full(t)
-	w.core.Internet = half{}
+	w := full(t, half{})
 	for what, begin := range map[string]func(){
 		"TCP that isn't open": func() { w.core.GoWrong(tunneltest.Silent); go w.phone.Dial(t.Context(), someone) },
 		"UDP":                 func() { w.core.GoWrong(tunneltest.Silent); io.WriteString(w.talk(t, someone), "hello") },

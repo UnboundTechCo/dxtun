@@ -55,9 +55,8 @@ func TestStorm(t *testing.T) {
 						return []netip.Addr{netip.MustParseAddrPort(s.home).Addr()}, nil
 					}
 				}
-			})
+			}, named{})
 			core.Store(s.core)
-			s.core.Internet = named{}
 			s.rage(during / 20)
 			before := s.leftBehind()
 			s.rage(during / 2 * 9 / 10)

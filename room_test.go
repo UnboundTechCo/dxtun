@@ -16,10 +16,10 @@ import (
 )
 
 // full is a world without memory for a connection, but for a few.
-func full(t *testing.T) *world {
+func full(t *testing.T, behind ...tunneltest.Internet) *world {
 	return newWorld(t, func(c *Config) {
 		c.Small, c.Left = true, func() int64 { return least }
-	})
+	}, behind...)
 }
 
 const someone = "93.184.216.34:7"

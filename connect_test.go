@@ -121,7 +121,9 @@ func TestNameFromTheFirstBytes(t *testing.T) {
 // J1: one connection too many ends the one that was silent longest.
 func TestTheLongestIdleGoes(t *testing.T) {
 	w := newWorld(t, nil)
+	w.flows.access.Lock()
 	w.flows.most = 3
+	w.flows.access.Unlock()
 	conns := []net.Conn{}
 	for range 3 {
 		conns = append(conns, w.dial(t, "93.184.216.34:7"))
