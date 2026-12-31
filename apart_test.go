@@ -11,6 +11,8 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/UnboundTechCo/dxtun/tunneltest"
 )
 
 // D4: every server is reached that one app socket sends to, QUIC servers and
@@ -34,8 +36,9 @@ func TestServersAreApart(t *testing.T) {
 			t.Errorf("asked %s, heard from %v, %v", server, from, err)
 		}
 	}
-	for _, server := range asked {
-		if !slices.Contains(w.core.Packets(), netip.MustParseAddrPort(server)) {
+	for _, server := range asked { // the first one gave no answer, so it may still be on its way
+		reached := func() bool { return slices.Contains(w.core.Packets(), netip.MustParseAddrPort(server)) }
+		if !tunneltest.Within(soon, reached) {
 			t.Errorf("%s was not reached: %v", server, w.core.Packets())
 		}
 	}
