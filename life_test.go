@@ -121,16 +121,22 @@ func TestCloseAndStartAgain(t *testing.T) {
 	}
 }
 
-// Nothing runs while nothing happens: an idle phone is not woken.
+// Nothing runs while nothing happens: an idle phone is not woken. The tests
+// before may have left something that still ends, so one calm second is enough.
 func TestIdleCostsNothing(t *testing.T) {
 	w := newWorld(t, nil)
 	conns := []net.Conn{w.dial(t, "192.0.2.1:7"), w.talk(t, "192.0.2.1:7")}
 	for _, conn := range conns {
 		echo(t, conn, "hello")
 	}
-	before := busy(t)
-	time.Sleep(2 * time.Second)
-	if used := busy(t) - before; !tunneltest.Racing && used > 20*time.Millisecond {
-		t.Errorf("%v of processor time in 2 s without traffic", used)
+	var used time.Duration
+	calm := func() bool {
+		before := busy(t)
+		time.Sleep(time.Second)
+		used = busy(t) - before
+		return tunneltest.Racing || used < 10*time.Millisecond
+	}
+	if !tunneltest.Within(2*soon, calm) {
+		t.Errorf("%v of processor time in a second without traffic", used)
 	}
 }

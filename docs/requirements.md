@@ -74,6 +74,12 @@ The first line that fits decides:
 - **D6** However many connections begin at the same moment, the proxy's port is
   not overrun. Some systems have only 128 wait there, and refuse the others or
   leave them without an answer for a second.
+- **D7** Who came first goes to the proxy first. But an app that gave up doesn't
+  always say so: who waits longer than 2 seconds lets the others go first, so
+  those that were left behind hold up nobody.
+- **D8** When Linux or Android drops a connection to the proxy without a word, it
+  is begun anew after 0.1 seconds. The system would take a second, then two more.
+  A proxy that is on another device after all has the time that it needs.
 
 ## E. Names (DNS)
 

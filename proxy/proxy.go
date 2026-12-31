@@ -52,21 +52,20 @@ func (p *Proxy) Connect(ctx context.Context, destination netip.AddrPort) (*net.T
 // ask opens a connection to the proxy and sends one request. bound is the
 // address in the answer.
 func (p *Proxy) ask(ctx context.Context, command byte, destination netip.AddrPort) (*net.TCPConn, netip.AddrPort, error) {
-	leave, err := p.door.enter(ctx)
+	heard, taken, err := p.door.enter(ctx)
 	if err != nil {
 		return nil, netip.AddrPort{}, err
 	}
-	defer leave()
-	// The proxy is on this device: a keepalive would only wake it up.
-	dialer := net.Dialer{KeepAlive: -1}
-	conn, err := dialer.DialContext(ctx, "tcp", p.Address.String())
+	defer taken()
+	conn, err := p.knock(ctx)
+	heard()
 	if err != nil {
 		return nil, netip.AddrPort{}, err
 	}
 	// A request that is given up doesn't wait for the answer. This may run
 	// when we are back already, so conn has to stay what it is.
 	giveUp := context.AfterFunc(ctx, func() { conn.SetDeadline(time.Unix(1, 0)) })
-	bound, err := shake(conn, leave, command, destination)
+	bound, err := shake(conn, taken, command, destination)
 	if !giveUp() && err == nil {
 		err = ctx.Err()
 	}

@@ -16,7 +16,7 @@ A new package gets a line here.
 | `lists` | [lists.md](lists.md); RFC 8017 for the signature |
 | `names` | RFC 1035, 2308, 6891, 7766, 9460; RFC 6298 for how long to wait; `x/net/dns/dnsmessage` |
 | `peek` | RFC 8446, 6066, 9000, 9001, 9369, 9112; the test values of RFC 9001 |
-| `proxy` | RFC 1928; `listen(2)`, and Go's `net`, for how many may wait at a port |
+| `proxy` | RFC 1928; `listen(2)`, and Go's `net`, for how many may wait at a port; RFC 6298 for when a dropped one comes again |
 | `direct` | `VpnService.protect` and `icmp(4)`, `icmp(7)` documentation; Microsoft's of `IcmpSendEcho2Ex` and `Icmp6SendEcho2`; RFC 792, 4443 |
 | `relay` | the requirements |
 | `socket` | Go's `syscall.RawConn` documentation; `recvfrom(2)`, `sendto(2)`, `write(2)` |

@@ -31,6 +31,7 @@ func (open opening) hello(t *testing.T, number int) (conn net.Conn, answered boo
 		return nil, false
 	}
 	conn.SetDeadline(time.Now().Add(soon))
+	defer conn.SetDeadline(time.Time{}) // its timers would go on after Close
 	io.WriteString(conn, "hello")
 	_, err = conn.Read(make([]byte, 100))
 	return conn, err == nil

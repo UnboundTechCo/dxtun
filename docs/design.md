@@ -96,7 +96,7 @@ never heard an answer. So when the proxy names a port that an open association
 has, it is asked again. Until the second one is closed, a datagram may still go
 to it, and apps send that again.
 
-**Only 64 connections knock at the proxy at once.** A system keeps a limited
+**Only 64 connections wait at the proxy at once.** A system keeps a limited
 number waiting at a port until the program takes them: 128 on iOS and macOS, and
 in an app on Android, where Go may not read the real limit. Apple's systems reset
 one more. On a Mac, begun 500 at once, 681 of 3500 UDP conversations were refused
@@ -105,6 +105,25 @@ one more, and it comes again a second later:
 155 of 10,000 on Android 16, begun 250 at once. So the others wait here for
 their turn. A turn ends when the proxy answers the greeting, not the request, so
 a slow far end holds up nobody.
+
+**The first in line goes first, for 2 seconds.** An app that gives up before it
+is connected tells nobody, so the line may be full of connections that no one
+wants any more. A Galaxy S10+ with Android 12 lets in only 50 new connections a
+second at its own ports, whoever opens them, and drops the others. With 250 at a
+time, whose apps gave up after 3 seconds, the oldest first meant 156 in 10
+seconds, and none of those begun after the fifth. So who waits longer than 2
+seconds lets the others go first. Now it is 656, as many each second at the end
+as at the start. What waits longest is an old one while new ones keep coming, for
+30 seconds at most.
+
+**On Linux and Android a dropped one comes again after 0.1 seconds.** The system
+says nothing when it drops one, and asks again only after a second, then after 2
+and 4 more. Whoever comes in between gets in first. And only 8 ask at once: the
+fewer they are, the surer the first in line gets in first. With 100 at a time on
+the same phone, 156 of 642 failed in 10 seconds before, and 1 of 646 now. More
+than 8 made nothing faster, not with a real Xray either. Other systems say so when
+they don't let one in, and there all 64 may ask at once. Windows needs 2 seconds
+for that, and a crowd would hear it one after the other.
 
 **The name of a connection.** One remembered name: that one counts. None, or
 several of which only some fit the split: read it from the first bytes, for at

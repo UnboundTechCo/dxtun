@@ -7,6 +7,7 @@ import (
 	"net"
 	"sync"
 	"testing"
+	"testing/synctest"
 	"time"
 )
 
@@ -18,7 +19,7 @@ func hesitating(t *testing.T) (proxy *Proxy, came <-chan bool, take chan<- bool)
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { listener.Close() })
-	arrived, taken := make(chan bool, 10*knocks), make(chan bool)
+	arrived, taken := make(chan bool, 10*callers), make(chan bool)
 	go func() {
 		for conn, err := listener.Accept(); err == nil; conn, err = listener.Accept() {
 			go func() {
@@ -52,21 +53,21 @@ func TestOnlySoManyKnock(t *testing.T) {
 		}
 		select {
 		case <-came:
-			t.Fatalf("more than %d wait to be taken", knocks)
+			t.Fatalf("more than %d wait to be taken", callers)
 		case <-time.After(20 * time.Millisecond):
 		}
 	}
 	const more = 10
 	ctx, giveUp := context.WithCancel(t.Context())
 	var wait sync.WaitGroup
-	for range knocks + more {
+	for range callers + more {
 		wait.Go(func() {
 			if _, err := proxy.Connect(ctx, address("93.184.216.34:80")); !errors.Is(err, context.Canceled) {
 				t.Errorf("given up while it waited, and got %v", err)
 			}
 		})
 	}
-	comes(knocks)
+	comes(callers)
 	for range more {
 		take <- true
 		comes(1)
@@ -78,7 +79,107 @@ func TestOnlySoManyKnock(t *testing.T) {
 	}
 	giveUp()
 	wait.Wait()
-	if left := len(proxy.door.turns); left > 0 {
-		t.Errorf("%d turns are never over", left)
+	if knocking, waiting := proxy.door.knocking, proxy.door.waiting; knocking != 0 || waiting != 0 {
+		t.Errorf("%d knock and %d wait after the end", knocking, waiting)
 	}
+}
+
+// D6, D7: whoever the system let in makes way for the next one to knock, until
+// so many wait that there is no more room at the proxy.
+func TestOnlyAFewKnockAtOnce(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		var d door
+		knocking := make(chan func(), callers)
+		for range callers + 1 {
+			go func() {
+				if heard, _, err := d.enter(t.Context()); err == nil {
+					knocking <- heard
+				}
+			}()
+		}
+		for in := range callers {
+			synctest.Wait()
+			if want := min(knocks, callers-in); len(knocking) != want {
+				t.Fatalf("%d knock while %d are in, not %d", len(knocking), in, want)
+			}
+			(<-knocking)()
+		}
+		synctest.Wait()
+		if len(knocking) > 0 {
+			t.Errorf("one more knocks where %d wait", callers)
+		}
+	})
+}
+
+// D7: first come, first served. But who waits long lets the others go first,
+// and among those that do the newest does. Who gave up is left out.
+func TestWhoGoesFirst(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		var d door
+		taken := knockAll(t, &d)
+		entered := make(chan string, knocks)
+		comes := func(ctx context.Context, who string) {
+			go func() {
+				if _, _, err := d.enter(ctx); err == nil {
+					entered <- who
+				}
+			}()
+			synctest.Wait()
+		}
+		impatient, giveUp := context.WithCancel(t.Context())
+		comes(t.Context(), "an old one")
+		comes(t.Context(), "one not so old")
+		time.Sleep(fresh)
+		comes(impatient, "one that gives up")
+		comes(t.Context(), "a new one")
+		comes(t.Context(), "the newest")
+		giveUp()
+		for i, want := range []string{"a new one", "the newest", "one not so old", "an old one"} {
+			taken[i]()
+			taken[i]() // counts once
+			synctest.Wait()
+			if len(entered) != 1 {
+				t.Fatalf("%d went in instead of %s", len(entered), want)
+			}
+			if got := <-entered; got != want {
+				t.Errorf("%s went in before %s", got, want)
+			}
+		}
+	})
+}
+
+// D7: a turn that comes at the moment when somebody gives up isn't lost.
+func TestATurnForWhoIsGone(t *testing.T) {
+	var d door
+	for range 1000 {
+		all := knockAll(t, &d)
+		ctx, giveUp := context.WithCancel(t.Context())
+		var wait sync.WaitGroup
+		wait.Go(func() {
+			if _, taken, err := d.enter(ctx); err == nil {
+				taken()
+			}
+		})
+		wait.Go(giveUp)
+		for _, taken := range all {
+			wait.Go(taken)
+		}
+		wait.Wait()
+		if d.knocking != 0 || d.waiting != 0 || len(d.line) != 0 {
+			t.Fatalf("%d knock, %d wait and %d are in line after the end", d.knocking, d.waiting, len(d.line))
+		}
+	}
+}
+
+// knockAll has as many knock as may, and gives what ends each of their turns.
+func knockAll(t *testing.T, d *door) (all [knocks]func()) {
+	t.Helper()
+	for i := range all {
+		_, taken, err := d.enter(t.Context())
+		if err != nil {
+			t.Fatal(err)
+		}
+		all[i] = taken
+	}
+	return all
 }

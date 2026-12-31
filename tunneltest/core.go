@@ -24,6 +24,7 @@ type Core struct {
 	noUDP   atomic.Bool
 	shares  atomic.Bool
 	delay   atomic.Int64
+	pause   atomic.Int64
 
 	access   sync.Mutex
 	listener net.Listener
@@ -58,6 +59,10 @@ func (c *Core) SharePorts() { c.shares.Store(true) }
 
 // Delay makes the proxy take that long to answer a request.
 func (c *Core) Delay(delay time.Duration) { c.delay.Store(int64(delay)) }
+
+// Pause makes the proxy wait that long after each connection it takes, like a
+// phone that lets in only so many a second.
+func (c *Core) Pause(pause time.Duration) { c.pause.Store(int64(pause)) }
 
 // Close ends the proxy and everything that runs through it.
 func (c *Core) Close() {
@@ -117,6 +122,7 @@ func (c *Core) serve(listener net.Listener) {
 			}()
 			c.handle(conn)
 		}()
+		time.Sleep(time.Duration(c.pause.Load()))
 	}
 }
 
