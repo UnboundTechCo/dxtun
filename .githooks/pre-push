@@ -7,4 +7,12 @@ while read -r _ local_sha _ _; do
   [ "$local_sha" != "$zero" ] && checks=yes
 done
 [ "$checks" = no ] && exit 0
+# A Git program with windows doesn't have the PATH of a terminal. The shell of
+# whoever pushes knows where Go is.
+if ! command -v gofmt >/dev/null; then
+  gofmt=$("${SHELL:-/bin/sh}" -ilc 'command -v gofmt' </dev/null 2>/dev/null | tail -n 1)
+  [ -x "$gofmt" ] || { echo "check: Go is not on the PATH, neither here nor in your shell"; exit 1; }
+  PATH="$(dirname "$gofmt"):$PATH"
+  export PATH
+fi
 cd "$(git rev-parse --show-toplevel)" && exec ./tools/check.sh
