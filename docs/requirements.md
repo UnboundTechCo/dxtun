@@ -134,8 +134,9 @@ The first line that fits decides:
 
 ## H. Start, reset, stop
 
-- **H2** A reset closes the apps' connections and the shared DNS connection.
-  The interface stays up.
+- **H2** A reset closes the apps' connections and the shared DNS connection. A
+  TCP connection that is open outside the tunnel stays: what became of the proxy
+  has nothing to do with it. The interface stays up.
 - **H3** A stop returns within 5 seconds, even if something hangs.
 - **H4** Stopping one tunnel never closes the next one, which works at once.
 - **H5** It never reconnects or changes a connection by itself. It reports, the

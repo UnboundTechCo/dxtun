@@ -6,6 +6,8 @@ import (
 	"slices"
 	"sync"
 	"time"
+
+	"github.com/UnboundTechCo/dxtun/rules"
 )
 
 // ending is a connection of an app that can be ended.
@@ -16,6 +18,16 @@ type ending interface {
 	Waits() bool
 	// Cut ends it at once, without waiting for anything.
 	Cut()
+}
+
+// outside is a connection that goes direct, so a reset leaves it open (H2).
+type outside struct{ ending }
+
+func memberOf(open ending, way rules.Way) ending {
+	if way == rules.Direct {
+		return outside{open}
+	}
+	return open
 }
 
 // opened are the connections of one kind that are open.
@@ -59,6 +71,21 @@ func (o *opened) remove(member ending) {
 
 // cut ends all of them.
 func (o *opened) cut() { cutLongest(math.MaxInt, 0, 0, o) }
+
+// cutProxied ends those that go through the proxy.
+func (o *opened) cutProxied() {
+	var proxied []ending
+	o.access.Lock()
+	for member := range o.members {
+		if _, direct := member.(outside); !direct {
+			proxied = append(proxied, member)
+		}
+	}
+	o.access.Unlock()
+	for _, member := range proxied {
+		member.Cut()
+	}
+}
 
 // cutLongest ends up to count of all that are in groups, those that were silent
 // longest and at least for so long, or for grace longer if their app waits for

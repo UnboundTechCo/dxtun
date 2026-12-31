@@ -39,6 +39,29 @@ func TestReset(t *testing.T) {
 	}
 }
 
+// H2, C8: a download that goes past the tunnel goes on, whatever the proxy is
+// served by now. The app and Close still end it.
+func TestAResetLeavesADirectConnectionOpen(t *testing.T) {
+	w := newWorld(t, nil)
+	outside, through := w.dial(t, home(t)), w.dial(t, "192.0.2.1:7")
+	echo(t, outside, "hello")
+	echo(t, through, "hello")
+	for range 2 {
+		w.Reset()
+		echo(t, outside, "hello again")
+	}
+	if _, err := through.Read(make([]byte, 1)); err == nil {
+		t.Error("the connection through the proxy is still open")
+	}
+	if !tunneltest.Within(soon, func() bool { return w.flows.count() == 1 }) {
+		t.Errorf("%d connections are open", w.flows.count())
+	}
+	w.Close()
+	if _, err := outside.Read(make([]byte, 1)); err == nil {
+		t.Error("open after Close")
+	}
+}
+
 // H2: what is on its way during a reset ends with it.
 func TestResetDuringAConnect(t *testing.T) {
 	w := newWorld(t, nil)

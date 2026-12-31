@@ -78,9 +78,10 @@ func (h *handler) Connect(request *stack.Request) {
 		}
 	}
 	joined := t.relay.Flow(app, remote, sent, taken.watch(received))
+	member := memberOf(joined, way)
 	t.flows.remove(begun)
-	t.flows.add(joined)
-	defer t.flows.remove(joined)
+	t.flows.add(member)
+	defer t.flows.remove(member)
 	if era.Err() != nil {
 		joined.Cut() // a reset came meanwhile, or begun was ended
 	}

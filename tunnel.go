@@ -131,8 +131,8 @@ func (t *Tunnel) start() (err error) {
 }
 
 // Reset ends the apps' connections and the one the lookups share, so that
-// apps open new ones: over what the proxy is served by now (H2). The
-// interface stays up.
+// apps open new ones: over what the proxy is served by now (H2). A TCP
+// connection that is open outside the tunnel stays, and so does the interface.
 func (t *Tunnel) Reset() {
 	t.access.Lock()
 	before := t.next
@@ -141,7 +141,7 @@ func (t *Tunnel) Reset() {
 	before()
 	t.names.Reset()
 	t.talks.reset()
-	t.flows.cut()
+	t.flows.cutProxied()
 }
 
 // Moved tells the tunnel that the device is on another network, so that UDP
