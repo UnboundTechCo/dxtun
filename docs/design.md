@@ -272,7 +272,8 @@ folder. Install your program where only administrators can write.
    way of requirement C is seen from outside, with a strict firewall, after a
    kill, and when the computer goes from cable to Wi-Fi. On Windows the whole
    traffic of the computer goes through the tunnel, with the driver that its
-   makers published.
+   makers published. [real-computers.md](real-computers.md) says how to run them on
+   a computer of your own.
 3. **On real devices**: browsing, video, calls, games, a large download, Wi-Fi to
    mobile and back, a night asleep, battery, all split modes, IPv6 networks, a
    DNS leak test. This needs people, and more devices than we have. If you try

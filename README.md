@@ -133,8 +133,9 @@ Good places to start:
 
 - the issues with the label
   [good first issue](https://github.com/UnboundTechCo/dxtun/labels/good%20first%20issue)
-- **your device**: [try it](CONTRIBUTING.md#try-it-on-a-device) on a phone, an old
-  computer or a strange network, and tell us what happens
+- **your device**: [try it](CONTRIBUTING.md#try-it-on-a-device) on a phone or a strange
+  network, or [test it](docs/real-computers.md) on a Linux or Windows computer, and tell
+  us what happens
 - **your knowledge**: IPv6 through the tunnel, an interface for macOS and BSD, speed
   with many connections
 

@@ -68,8 +68,9 @@ func TestThroughTheProxy(t *testing.T) {
 
 The package `system` tests with real programs on a real Linux or Windows. **It changes
 the network of the computer it runs on**, so it does nothing unless you ask for it.
-GitHub runs it on every pull request that needs it. By hand, on a virtual Linux machine
-that you can throw away: `./tools/system-linux.sh`.
+GitHub runs it on every pull request that needs it. Have you got a computer to spare, or a
+virtual machine? [docs/real-computers.md](docs/real-computers.md) says how, also for an AI
+agent that sits on it.
 
 ## How the code looks
 
@@ -121,7 +122,8 @@ somewhere, open an issue with
 
 "Everything works" is worth an issue too. Most wanted are an iPhone and what it says
 about [memory](docs/performance.md#the-memory-of-an-iphone), old Android phones with 32
-bits, networks that have only IPv6, and OpenWrt.
+bits, [Windows and Linux computers](docs/real-computers.md) that people use, networks that
+have only IPv6, and OpenWrt.
 
 **Leave out what is private**: your address, the address of your server, keys, names of
 sites you visit.

@@ -16,10 +16,12 @@ These instructions are for every AI agent and every task in it. People find the 
   phone may have slept in between, or its clock been set.
 - `tunneltest` plays the apps, the core and the internet, so the tests run in memory, without
   a device or special rights. `system` tests on a real Linux and Windows instead, and changes
-  the network of the computer it runs on: **never run it on the computer you work on.**
+  the network of the computer it runs on: **never run it on the computer you work on**, unless
+  its owner gave it to you for just that. Then follow `docs/real-computers.md`.
 - Read `docs/requirements.md` (what the tunnel must do), `docs/design.md` (how it is built,
   why, and where to look for what), `docs/provenance.md` (what each part was written from),
-  `docs/performance.md` (the speed and memory to hold), `docs/lists.md` (country lists).
+  `docs/performance.md` (the speed and memory to hold), `docs/lists.md` (country lists),
+  `docs/real-computers.md` (testing on a real Linux or Windows).
 
 ## Commands
 
@@ -35,7 +37,8 @@ DXTUN_STORM=30m go test -run TestStorm -v -timeout 2h .
 GitHub runs all of it again for every pull request (`ci.yml`), also with ints of 32 bits, as
 older Android phones have. The tests on real computers (`system.yml`) run when `adapter`,
 `owner`, `direct`, `desktop`, `system` or the example changed, and by hand:
-`gh workflow run system.yml --ref BRANCH`.
+`gh workflow run system.yml --ref BRANCH`. They are `tools/system-linux.sh` and
+`tools/system-windows.sh`.
 
 `tools/similar` compares our code by machine with code that must not be copied. It needs a file
 `.compare` (not in git) with the paths of that code, one per line. Without the file the check is
