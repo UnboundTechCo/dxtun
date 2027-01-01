@@ -10,6 +10,9 @@ type limits struct {
 	// window is what a TCP connection holds each way at most, and copy the
 	// size of the buffers that bytes are copied with.
 	window, copy int
+	// waiting is how many bytes of datagrams a socket may have wait while its way
+	// is opened or full. The first few always may.
+	waiting int
 	// lookups is how many are under way at once.
 	lookups int
 	// answers and addresses are how many of each the lookups remember.
@@ -17,7 +20,7 @@ type limits struct {
 }
 
 var (
-	roomy = limits{connections: 4096, talks: 1024, window: 512 << 10, copy: 32 << 10, lookups: 1024, answers: 1024, addresses: 4096}
+	roomy = limits{connections: 4096, talks: 1024, window: 512 << 10, copy: 32 << 10, waiting: 128 << 10, lookups: 1024, answers: 1024, addresses: 4096}
 	tight = limits{connections: 512, talks: 256, window: 128 << 10, copy: 16 << 10, lookups: 256, answers: 512, addresses: 2048}
 )
 
@@ -35,8 +38,10 @@ const (
 	nameWithin = 300 * time.Millisecond
 	// withoutUDP is how long a proxy that carries no UDP is not asked again.
 	withoutUDP = 30 * time.Second
-	// early is how many datagrams of a socket wait while its way is opened.
-	early = 64
+	// early is how many datagrams of a socket always may wait while its way is
+	// opened. Besides its payload, one that waits takes perDatagram bytes.
+	early       = 64
+	perDatagram = 64
 	// pings is how many pings are under way at once, and pingWithin how long
 	// each may be.
 	pings      = 32

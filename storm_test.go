@@ -1,5 +1,3 @@
-//go:build unix
-
 package dxtun
 
 import (
@@ -88,7 +86,6 @@ type storm struct {
 
 // rage lets the storm go, and looks in between whether everything works.
 func (s *storm) rage(during time.Duration) {
-	const atOnce = 24
 	ctx, cancel := context.WithTimeout(s.t.Context(), during)
 	defer cancel()
 	var wait sync.WaitGroup

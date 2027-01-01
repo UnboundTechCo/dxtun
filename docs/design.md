@@ -193,6 +193,19 @@ lookup gets a new connection at once.
 **Nobody waits for one connection.** A datagram or a packet that finds no room
 is lost, as on every network. A sender that waited would hold up all others.
 
+Windows doesn't lose what an app sends too fast: the app has to wait until the
+network card took it. So there the datagrams of that one socket wait, and are sent
+in their order as soon as there is room. As long as everybody waited with them, an
+upload outside the tunnel held up those of a game in it by up to 21 ms.
+
+**A burst is no reason to lose something.** A game asks hundreds of servers at once
+from one socket, before the way of the first one is open. They are small, so how many
+may wait goes by their size: of 500 servers all are asked now, before it was 65. The
+other way around, a frame of a game that is streamed arrives as hundreds of datagrams
+at once. Windows keeps 64 KB of them for a socket and loses the rest, unless it is
+told otherwise, so it is told 1 MB. Linux keeps some more by itself, and there it is
+still like that.
+
 **An app that goes silent while it connects is given up.** The stack itself
 would wait two minutes for its answer, and hold the way out for as long. We
 give up after 10 seconds, and at once on a reset or when the tunnel closes.
@@ -233,6 +246,15 @@ tunnel for every program but the core's. They are gone when the process is.
 They know our program by the path it was started with and by the full one, since
 `C:\PROGRA~1` is not the same as `C:\Program Files` to them.
 
+**Windows: a game that needs every processor** leaves none for the tunnel, and its
+own packets wait here until there is one. With `Options.Ahead` the VPN app's whole
+program gets a priority one step higher, and they don't wait any more
+([numbers](performance.md#games-on-windows)). The VPN app has to ask for it, since it
+is for everything that runs in the program. To raise only the thread that reads the
+packets is not enough: the answers come through others, which Go starts and changes
+as it likes. A core that runs as a program of its own has to raise itself too. Each
+packet passes both, and with only one of them ahead it waits nearly as long.
+
 **The driver of Windows** (`wintun.dll`) is a file of its own beside the
 program, exactly as its makers built it. Its
 [licence](https://git.zx2c4.com/wintun/plain/prebuilt-binaries-license.txt)
@@ -261,6 +283,7 @@ folder. Install your program where only administrators can write.
 | Copy buffer, only while used | 16 KB | 32 KB |
 | UDP kept without traffic | 5 minutes (RFC 4787); QUIC 1 minute, clock 30 seconds, since those start anew by themselves | same |
 | Buffer of a TCP connection, each way | 128 KB | 512 KB |
+| Datagrams of a UDP socket that wait until its way is open | 64 | 64, and more up to 128 KB |
 | One side closed | 60 seconds without traffic, then both | same |
 | Answers in memory | 512 | 1024 |
 | Addresses with a remembered name | 2048 | 4096 |

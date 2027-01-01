@@ -1,5 +1,3 @@
-//go:build unix
-
 package dxtun
 
 import (
@@ -10,7 +8,6 @@ import (
 
 	"golang.org/x/net/dns/dnsmessage"
 
-	"github.com/UnboundTechCo/dxtun/device"
 	"github.com/UnboundTechCo/dxtun/tunneltest"
 )
 
@@ -100,7 +97,7 @@ func TestCloseAndStartAgain(t *testing.T) {
 		if w.Err() != nil {
 			t.Errorf("ended with %v", w.Err())
 		}
-		borrowed, err := device.Borrow(w.phone.Descriptor)
+		borrowed, err := w.phone.Interface()
 		if err != nil {
 			t.Fatal(err)
 		}

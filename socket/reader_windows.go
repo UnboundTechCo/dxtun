@@ -25,6 +25,11 @@ func NewReader(conn syscall.Conn, buffers *Buffers, offset int) (*Reader, error)
 	if !ok {
 		return nil, errors.New("not a connection")
 	}
+	if datagrams, ok := conn.(*net.UDPConn); ok {
+		if err := ready(datagrams); err != nil {
+			return nil, err
+		}
+	}
 	return &Reader{conn: plain, buffers: buffers, offset: offset}, nil
 }
 

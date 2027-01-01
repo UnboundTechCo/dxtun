@@ -77,7 +77,7 @@ func New(options Options) *Names {
 		asked:   map[question]*asked{},
 	}
 	n.ctx, n.stop = context.WithCancel(context.Background())
-	n.resolver = &resolver{tasks: options.Tasks, dial: options.Dial, warn: options.Warn, age: options.age, now: newEra()}
+	n.resolver = &resolver{tasks: options.Tasks, dial: options.Dial, warn: options.Warn, age: options.age, turn: make(chan struct{}, 1), now: newEra()}
 	return n
 }
 

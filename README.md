@@ -104,8 +104,9 @@ tunnel, err := dxtun.Start(dxtun.Config{
 ```
 
 On Linux and Windows `desktop.Start` opens the interface too, and leads the traffic
-of the whole computer into it: see [examples/desktop](examples/desktop/main.go). All
-of the rest is in the [reference](https://pkg.go.dev/github.com/UnboundTechCo/dxtun).
+of the whole computer into it: see [examples/desktop](examples/desktop/main.go). Do
+your users play games on Windows? Then set `Ahead` in `adapter.Options`. All of the
+rest is in the [reference](https://pkg.go.dev/github.com/UnboundTechCo/dxtun).
 
 ## Where it stands
 
@@ -114,7 +115,7 @@ of the rest is in the [reference](https://pkg.go.dev/github.com/UnboundTechCo/dx
 | Android | your app | in our app on an Android 16 emulator, under load. Real phones: under way |
 | iOS, iPadOS, macOS | your app | all tests in memory, on a Mac. No results from devices yet |
 | Linux, from kernel 4.17 | dxtun or you | on a real one, with every way that traffic can take |
-| Windows, x64 | dxtun | on a real one (Server 2025) |
+| Windows, x64 | dxtun | on a real one (Server 2025), and all tests in memory on Windows 11 |
 
 What it doesn't do: it has no VPN protocol and no encryption of its own, that is
 your proxy's part. Apps get no IPv6 through the tunnel. More under

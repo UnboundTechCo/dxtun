@@ -20,7 +20,9 @@ everyone, for good: GitHub gives you one that hides yours (Settings → Emails).
 
 ## Set up
 
-You need Go 1.27 and bash. Linux, macOS or Windows with WSL all work.
+You need Go 1.27 and bash, which on Windows comes with [Git](https://gitforwindows.org).
+Linux, macOS and Windows all work. `check.sh` runs the race detector, which needs a C
+compiler on Windows: without one, `go test ./...` runs the same tests.
 
 ```sh
 git clone https://github.com/YOUR-NAME/dxtun && cd dxtun

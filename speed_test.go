@@ -1,23 +1,10 @@
-//go:build unix
-
 package dxtun
 
 import (
 	"os"
-	"syscall"
 	"testing"
 	"time"
 )
-
-// busy is how much processor time this process used so far.
-func busy(t testing.TB) time.Duration {
-	t.Helper()
-	var use syscall.Rusage
-	if err := syscall.Getrusage(syscall.RUSAGE_SELF, &use); err != nil {
-		t.Fatal(err)
-	}
-	return time.Duration(use.Utime.Nano() + use.Stime.Nano())
-}
 
 // TestMeasure gives the numbers to compare with docs/performance.md:
 //
