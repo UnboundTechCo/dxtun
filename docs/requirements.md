@@ -80,6 +80,8 @@ The first line that fits decides:
 - **D8** When Linux or Android drops a connection to the proxy without a word, it
   is begun anew after 0.1 seconds. The system would take a second, then two more.
   A proxy that is on another device after all has the time that it needs.
+- **D9** A burst of datagrams gets through whole: a game asks hundreds of servers
+  at once from one socket. What waits for its way is limited all the same.
 
 ## E. Names (DNS)
 

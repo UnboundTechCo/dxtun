@@ -17,13 +17,13 @@ type path struct {
 	hello *peek.QUIC
 }
 
-// settle finds the way of p, with next being the newest datagram for it. It
-// answers false while the name that decides may still come.
-func (k *talk) settle(p *path, next datagram) bool {
+// settle finds the way of p, with next being the newest datagram for it, sent by
+// the program app. It answers false while the name that decides may still come.
+func (k *talk) settle(p *path, next datagram, app string) bool {
 	t := k.tunnel
 	flow := rules.Flow{
 		Destination: next.destination,
-		App:         t.owner("udp", k.source, next.destination),
+		App:         app,
 		Names:       t.names.Of(next.destination.Addr()),
 	}
 	way := t.rules.Decide(flow)

@@ -193,6 +193,10 @@ lookup gets a new connection at once.
 **Nobody waits for one connection.** A datagram or a packet that finds no room
 is lost, as on every network. A sender that waited would hold up all others.
 
+**A burst is no reason to lose something.** A game asks hundreds of servers at once
+from one socket, before the way of the first one is open. They are small, so how many
+may wait goes by their size: of 500 servers all are asked now, before it was 65.
+
 **An app that goes silent while it connects is given up.** The stack itself
 would wait two minutes for its answer, and hold the way out for as long. We
 give up after 10 seconds, and at once on a reset or when the tunnel closes.
@@ -261,6 +265,7 @@ folder. Install your program where only administrators can write.
 | Copy buffer, only while used | 16 KB | 32 KB |
 | UDP kept without traffic | 5 minutes (RFC 4787); QUIC 1 minute, clock 30 seconds, since those start anew by themselves | same |
 | Buffer of a TCP connection, each way | 128 KB | 512 KB |
+| Datagrams of a UDP socket that wait until its way is open | 64 | 64, and more up to 128 KB |
 | One side closed | 60 seconds without traffic, then both | same |
 | Answers in memory | 512 | 1024 |
 | Addresses with a remembered name | 2048 | 4096 |

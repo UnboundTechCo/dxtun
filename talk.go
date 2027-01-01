@@ -26,9 +26,10 @@ type talk struct {
 
 	access sync.Mutex
 	over   bool
-	// waiting are datagrams whose way is not known or not open yet. sending
-	// is set while a goroutine takes care of them.
+	// waiting are datagrams whose way is not known or not open yet, and size
+	// is what they take. sending is set while a goroutine takes care of them.
 	waiting []datagram
+	size    int
 	sending bool
 	paths   map[netip.AddrPort]*path
 	quiet   time.Duration // how long the talk may be silent
@@ -84,9 +85,11 @@ func (k *talk) take(destination netip.AddrPort, payload []byte) bool {
 // wait has next wait for its turn. The caller holds the lock.
 func (k *talk) wait(next datagram) {
 	// When there are too many it is lost, unless others wait for it: those that
-	// are held as long as their name may still come.
-	if len(k.waiting) < early || next.late {
-		k.waiting = append(k.waiting, next)
+	// are held as long as their name may still come. Small ones may be many: a
+	// list of servers asks hundreds at once.
+	size := len(next.payload) + perDatagram
+	if len(k.waiting) < early || k.size+size <= k.tunnel.limits.waiting || next.late {
+		k.waiting, k.size = append(k.waiting, next), k.size+size
 	}
 	if !k.sending {
 		k.sending = k.tunnel.tasks.Go(k.sendWaiting)
@@ -103,17 +106,19 @@ func (k *talk) send(way rules.Way, destination netip.AddrPort, payload []byte) b
 }
 
 // sendWaiting sends what waits, one after the other, and does what each needs
-// for that, which may take time.
+// for that, which may take time. They are all from one socket, so the program that
+// it belongs to is looked for only once.
 func (k *talk) sendWaiting() {
+	app, known := "", false
 	for {
 		k.access.Lock()
 		if k.over || len(k.waiting) == 0 {
-			k.sending, k.waiting = false, nil
+			k.sending, k.waiting, k.size = false, nil, 0
 			k.access.Unlock()
 			return
 		}
 		next := k.waiting[0]
-		k.waiting = k.waiting[1:]
+		k.waiting, k.size = k.waiting[1:], k.size-len(next.payload)-perDatagram
 		p := k.path(next.destination)
 		k.access.Unlock()
 
@@ -121,7 +126,10 @@ func (k *talk) sendWaiting() {
 		if !next.late {
 			ready = append(ready, next.payload)
 		}
-		if !p.settled && !k.settle(p, next) {
+		if !p.settled && !known {
+			app, known = k.tunnel.owner("udp", k.source, next.destination), true
+		}
+		if !p.settled && !k.settle(p, next, app) {
 			p.held = ready
 			continue
 		}
