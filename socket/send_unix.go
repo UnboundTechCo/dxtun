@@ -11,11 +11,11 @@ import (
 
 // Send sends a datagram, or loses it when the socket can't take it now: a
 // sender that waited would hold up every other connection, and the network
-// loses datagrams too.
-func Send(conn *net.UDPConn, destination netip.AddrPort, payload []byte) {
+// loses datagrams too. So it always answers true: the datagram is dealt with.
+func Send(conn *net.UDPConn, destination netip.AddrPort, payload []byte) (taken bool) {
 	raw, err := conn.SyscallConn()
 	if err != nil {
-		return
+		return true
 	}
 	var to unix.Sockaddr
 	if address := destination.Addr(); address.Is4() {
@@ -28,4 +28,5 @@ func Send(conn *net.UDPConn, destination netip.AddrPort, payload []byte) {
 		}
 		return true
 	})
+	return true
 }

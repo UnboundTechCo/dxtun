@@ -11,7 +11,7 @@ type limits struct {
 	// size of the buffers that bytes are copied with.
 	window, copy int
 	// waiting is how many bytes of datagrams a socket may have wait while its way
-	// is opened. The first few always may.
+	// is opened or full. The first few always may.
 	waiting int
 	// lookups is how many are under way at once.
 	lookups int

@@ -9,7 +9,6 @@ import (
 
 	"github.com/UnboundTechCo/dxtun/proxy"
 	"github.com/UnboundTechCo/dxtun/rules"
-	"github.com/UnboundTechCo/dxtun/socket"
 )
 
 // exits are the ways out that one app socket has open.
@@ -19,9 +18,12 @@ type exits struct {
 	proxy          *proxy.Association
 	direct         [2]*net.UDPConn // over IPv4 and IPv6
 	sent, received func(bytes int)
+	// sendNow is socket.Send, but in tests that play a busy network card.
+	sendNow func(conn *net.UDPConn, destination netip.AddrPort, payload []byte) (taken bool)
 }
 
-// send sends a datagram on way. It answers false when that is not open.
+// send sends a datagram on way. It answers false when that is not open, or has no
+// room right now. It never waits: all apps would.
 func (e *exits) send(way rules.Way, destination netip.AddrPort, payload []byte) bool {
 	e.access.RLock()
 	defer e.access.RUnlock()
@@ -41,8 +43,18 @@ func (e *exits) send(way rules.Way, destination netip.AddrPort, payload []byte) 
 	if conn == nil {
 		return false
 	}
-	socket.Send(conn, destination, payload)
-	return true
+	return e.sendNow(conn, destination, payload)
+}
+
+// sendSlowly sends a datagram outside the tunnel when send had no room for it. It
+// waits for that, so it is only for a goroutine that nobody else needs.
+func (e *exits) sendSlowly(destination netip.AddrPort, payload []byte) {
+	e.access.RLock()
+	conn := e.direct[family(destination)]
+	e.access.RUnlock()
+	if conn != nil {
+		conn.WriteToUDPAddrPort(payload, destination)
+	}
 }
 
 func family(destination netip.AddrPort) int {

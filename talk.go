@@ -10,6 +10,7 @@ import (
 
 	"github.com/UnboundTechCo/dxtun/clock"
 	"github.com/UnboundTechCo/dxtun/rules"
+	"github.com/UnboundTechCo/dxtun/socket"
 )
 
 // talk is the UDP of one app socket. It has one way out for everyone it talks
@@ -26,8 +27,8 @@ type talk struct {
 
 	access sync.Mutex
 	over   bool
-	// waiting are datagrams whose way is not known or not open yet, and size
-	// is what they take. sending is set while a goroutine takes care of them.
+	// waiting are datagrams whose way is not known, not open yet or full, and
+	// size is what they take. sending is set while a goroutine takes care of them.
 	waiting []datagram
 	size    int
 	sending bool
@@ -48,6 +49,7 @@ const mostPaths = 4096
 
 func newTalk(tunnel *Tunnel, between parties) *talk {
 	k := &talk{parties: between, tunnel: tunnel, moved: clock.Now(), paths: map[netip.AddrPort]*path{}, quiet: leastQuiet}
+	k.exits.sendNow = socket.Send
 	k.ctx, k.stop = context.WithCancel(tunnel.current())
 	k.watch = tunnel.tasks.After(k.quiet, k.look)
 	return k
@@ -96,7 +98,7 @@ func (k *talk) wait(next datagram) {
 	}
 }
 
-// send sends a datagram on way, if that is open.
+// send sends a datagram on way, if that is open and has room.
 func (k *talk) send(way rules.Way, destination netip.AddrPort, payload []byte) bool {
 	if way == rules.Refuse {
 		k.tunnel.stack.Refuse(k.source, destination)
@@ -162,7 +164,10 @@ func (k *talk) sendAll(way rules.Way, destination netip.AddrPort, payloads [][]b
 		return
 	}
 	for _, payload := range payloads {
-		k.send(way, destination, payload)
+		// What belongs into the tunnel never goes out this way (K4).
+		if !k.send(way, destination, payload) && way == rules.Direct {
+			k.exits.sendSlowly(destination, payload)
+		}
 	}
 }
 

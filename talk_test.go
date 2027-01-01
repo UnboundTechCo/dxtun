@@ -50,19 +50,22 @@ func TestOneWayOutForAll(t *testing.T) {
 	}
 }
 
-// L: datagrams that don't fit into one packet, both ways, in one piece again.
+// L: datagrams that don't fit into one packet, both ways, in one piece again. Through
+// the proxy and around it.
 func TestLargeDatagrams(t *testing.T) {
 	w := newWorld(t, nil)
-	app := w.talk(t, "192.0.2.1:7")
-	for _, size := range []int{0, 1, 4036, 4037, 9000} {
-		sent := bytes.Repeat([]byte{7}, size)
-		if _, err := app.Write(sent); err != nil {
-			t.Fatal(err)
-		}
-		back := make([]byte, 1<<16)
-		got, err := app.Read(back)
-		if err != nil || !bytes.Equal(back[:got], sent) {
-			t.Errorf("%d bytes came back as %d, %v", size, got, err)
+	for _, address := range []string{"192.0.2.1:7", home(t)} {
+		app := w.talk(t, address)
+		for _, size := range []int{0, 1, 4036, 4037, 9000} {
+			sent := bytes.Repeat([]byte{7}, size)
+			if _, err := app.Write(sent); err != nil {
+				t.Fatal(err)
+			}
+			back := make([]byte, 1<<16)
+			got, err := app.Read(back)
+			if err != nil || !bytes.Equal(back[:got], sent) {
+				t.Errorf("%s: %d bytes came back as %d, %v", address, size, got, err)
+			}
 		}
 	}
 }

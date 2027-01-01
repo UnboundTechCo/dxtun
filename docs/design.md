@@ -193,6 +193,11 @@ lookup gets a new connection at once.
 **Nobody waits for one connection.** A datagram or a packet that finds no room
 is lost, as on every network. A sender that waited would hold up all others.
 
+Windows doesn't lose what an app sends too fast: the app has to wait until the
+network card took it. So there the datagrams of that one socket wait, and are sent
+in their order as soon as there is room. As long as everybody waited with them, an
+upload outside the tunnel held up those of a game in it by up to 21 ms.
+
 **A burst is no reason to lose something.** A game asks hundreds of servers at once
 from one socket, before the way of the first one is open. They are small, so how many
 may wait goes by their size: of 500 servers all are asked now, before it was 65. The

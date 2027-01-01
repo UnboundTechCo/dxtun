@@ -128,6 +128,8 @@ The first line that fits decides:
   tunnel by themselves. On Windows a direct socket is bound to the real network
   adapter, on Linux it carries a mark that the routes go by. Both go on working
   after the computer changed to another network.
+- **F3** An app outside the tunnel that sends more than the network takes holds
+  up nobody else.
 
 ## G. The split tunnel
 

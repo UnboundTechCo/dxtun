@@ -2,12 +2,14 @@ package dxtun
 
 import (
 	"encoding/binary"
+	"fmt"
 	"net"
 	"net/netip"
 	"sync/atomic"
 	"testing"
 	"time"
 
+	"github.com/UnboundTechCo/dxtun/socket"
 	"github.com/UnboundTechCo/dxtun/split"
 	"github.com/UnboundTechCo/dxtun/tunneltest"
 )
@@ -85,5 +87,30 @@ func TestNotEverythingWaits(t *testing.T) {
 	defer k.access.Unlock()
 	if len(k.waiting) < early || k.size > roomy.waiting {
 		t.Errorf("%d datagrams with %d bytes wait, at most %d may", len(k.waiting), k.size, roomy.waiting)
+	}
+}
+
+// F3: an app outside the tunnel that sends more than the network card takes holds
+// up nobody else. Its own datagrams wait, and go out in their order.
+func TestABusyNetworkCard(t *testing.T) {
+	w := newWorld(t, nil)
+	upload := w.talk(t, home(t))
+	echo(t, upload, "hello")
+	exits, tried := &w.talks.of(w.only(t)).exits, atomic.Int64{}
+	exits.access.Lock()
+	exits.sendNow = func(conn *net.UDPConn, to netip.AddrPort, payload []byte) bool {
+		return tried.Add(1)%3 == 0 && socket.Send(conn, to, payload)
+	}
+	exits.access.Unlock()
+	const count = 50
+	for number := range count {
+		fmt.Fprint(upload, number)
+	}
+	echo(t, w.talk(t, "192.0.2.1:7"), "a game goes on")
+	for number := range count {
+		heard := make([]byte, 10)
+		if size, err := upload.Read(heard); err != nil || string(heard[:size]) != fmt.Sprint(number) {
+			t.Fatalf("got %q, %v instead of %d", heard[:size], err, number)
+		}
 	}
 }
