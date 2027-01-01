@@ -96,11 +96,16 @@ The first line that fits decides:
   lookups take on this path (3 seconds at first, then what was learned,
   between 2 and 5) is also asked on a new connection, one at a time. The
   first answer wins, and a shared connection that lost is dropped. One that
-  fails is tried once more. After 10 seconds a lookup is over. A shared
-  connection closes after 8 seconds without a lookup, before the resolver
-  closes it: large public ones do after 10, and the proxy may pass that on
-  late, so a lookup sent meanwhile would wait for nothing. One that the device
-  slept over is not used again.
+  fails is tried once more. A lookup holds the new connection until it is
+  answered there or has waited that long again: a name that no connection
+  answers in time, like one whose own servers are down, says nothing of the
+  shared connection. A lookup that stalled meanwhile is asked there next,
+  unless its shared connection was dropped: then it is asked on the next
+  shared one. After 10 seconds a lookup is over. A shared connection closes
+  after 8 seconds without a lookup, before the resolver closes it: large
+  public ones do after 10, and the proxy may pass that on late, so a lookup
+  sent meanwhile would wait for nothing. One that the device slept over is
+  not used again.
 - **E7** With the shared connection silent or throttled, a lookup is
   answered within 4 seconds and the next ones within 1.
 - **E8** The device's own resolver: on phones and Mac the one of our process,
