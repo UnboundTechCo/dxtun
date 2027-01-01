@@ -72,7 +72,7 @@ func main() {
 // one of our own. Without that one, IPv6 would go around the tunnel.
 func theInterface() adapter.Options {
 	return adapter.Options{
-		Name: "dxtun", MTU: 9000,
+		Name: "dxtun", MTU: 9000, Ahead: true,
 		Addresses: []netip.Prefix{netip.MustParsePrefix("198.18.0.1/30"), netip.MustParsePrefix("fdd8:1a3c:77e2::1/126")},
 		DNS:       []netip.Addr{netip.MustParseAddr("198.18.0.2"), netip.MustParseAddr("fdd8:1a3c:77e2::2")},
 	}

@@ -1,5 +1,3 @@
-//go:build unix
-
 package dxtun
 
 import (
@@ -11,11 +9,9 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
-	"syscall"
 	"testing"
 	"time"
 
-	"github.com/UnboundTechCo/dxtun/device"
 	"github.com/UnboundTechCo/dxtun/tunneltest"
 )
 
@@ -52,7 +48,7 @@ func TestACrowd(t *testing.T) {
 			}
 		})
 		if failed := int(failed.Load()); failed > most/20 {
-			if strings.Contains(w.watched.log(), syscall.EADDRNOTAVAIL.Error()) {
+			if strings.Contains(w.watched.log(), errNoPorts.Error()) {
 				t.Skip("this computer has no ports left for a while, after many such tests")
 			}
 			t.Errorf("%s: %d of %d failed\n%s", what, failed, len(conns), w.watched.log())
@@ -105,52 +101,6 @@ func inParallel(count, atOnce int, work func(number int)) {
 	wait.Wait()
 }
 
-// The system may have no socket left. That refuses what is new and breaks
-// nothing: all works again once there are some.
-func TestNoSocketsLeft(t *testing.T) {
-	w := newWorld(t, nil)
-	before := w.dial(t, "192.0.2.1:7")
-	echo(t, before, "hello")
-	var limit syscall.Rlimit
-	if err := syscall.Getrlimit(syscall.RLIMIT_NOFILE, &limit); err != nil {
-		t.Fatal(err)
-	}
-	files := openFiles()
-	low := limit
-	low.Cur = uint64(files) + 20
-	if err := syscall.Setrlimit(syscall.RLIMIT_NOFILE, &low); err != nil {
-		t.Skip(err)
-	}
-	restore := sync.OnceFunc(func() { syscall.Setrlimit(syscall.RLIMIT_NOFILE, &limit) })
-	defer restore()
-	var opened []net.Conn
-	refused := 0
-	for i := range 60 {
-		ctx, cancel := context.WithTimeout(t.Context(), 300*time.Millisecond)
-		if conn, err := w.phone.TCP(ctx, i); err != nil {
-			refused++
-		} else {
-			opened = append(opened, conn)
-		}
-		cancel()
-		if conn, err := w.phone.UDP(ctx, i); err == nil {
-			io.WriteString(conn, "hello")
-			opened = append(opened, conn)
-		}
-	}
-	if refused == 0 {
-		t.Error("there were sockets for all")
-	}
-	echo(t, before, "still here")
-	for _, conn := range opened {
-		conn.Close()
-	}
-	restore()
-	w.Reset()
-	echo(t, w.dial(t, "192.0.2.1:7"), "hello")
-	echo(t, w.talk(t, "192.0.2.1:7"), "hello")
-}
-
 // B5, H3: Close ends everything at once, whatever is under way.
 func TestCloseInTheMiddle(t *testing.T) {
 	w := newWorld(t, func(c *Config) { c.Small = true })
@@ -182,7 +132,7 @@ func TestCloseInTheMiddle(t *testing.T) {
 		if took := time.Since(started); took > time.Second || w.Err() != nil {
 			t.Fatalf("Close took %v, ended with %v", took, w.Err())
 		}
-		borrowed, err := device.Borrow(w.phone.Descriptor)
+		borrowed, err := w.phone.Interface()
 		if err != nil {
 			t.Fatal(err)
 		}

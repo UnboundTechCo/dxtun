@@ -1,5 +1,3 @@
-//go:build unix
-
 package dxtun
 
 import (
@@ -19,7 +17,7 @@ import (
 // so nobody may read it any more (B5).
 func TestABugWhileItStarts(t *testing.T) {
 	phone := tunneltest.NewPhone(t, 1500)
-	borrowed, err := device.Borrow(phone.Descriptor)
+	borrowed, err := phone.Interface()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -59,7 +57,7 @@ func TestWhatCannotStart(t *testing.T) {
 		"a small MTU": {MTU: 1000, Resolver: resolver, Proxy: proxy},
 	} {
 		phone := tunneltest.NewPhone(t, 1500)
-		borrowed, err := device.Borrow(phone.Descriptor)
+		borrowed, err := phone.Interface()
 		if err != nil {
 			t.Fatal(err)
 		}

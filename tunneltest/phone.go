@@ -1,5 +1,3 @@
-//go:build unix
-
 // Package tunneltest plays the two sides of a tunnel in memory: the apps of a
 // device (Phone) and the core's proxy with the internet behind it (Core). A
 // tunnel gets the Phone's descriptor like the one of a VPN interface, so the
@@ -8,8 +6,8 @@ package tunneltest
 
 import (
 	"context"
+	"io"
 	"net/netip"
-	"os"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -24,6 +22,8 @@ import (
 	"gvisor.dev/gvisor/pkg/tcpip/transport/icmp"
 	"gvisor.dev/gvisor/pkg/tcpip/transport/tcp"
 	"gvisor.dev/gvisor/pkg/tcpip/transport/udp"
+
+	"github.com/UnboundTechCo/dxtun/device"
 )
 
 // The addresses an app gives the interface, and the DNS server it names.
@@ -39,7 +39,8 @@ const nic = 1
 // Phone is the device the tunnel runs on, seen by its apps: a network stack
 // of its own whose only way out is the tunnel's interface.
 type Phone struct {
-	// Descriptor is the tunnel's end of the interface.
+	// Descriptor is the tunnel's end of the interface. Windows has none for it:
+	// there only Interface opens it.
 	Descriptor int
 
 	// Sent and Received count the packets on the interface, and Full those
@@ -48,13 +49,14 @@ type Phone struct {
 
 	stack *stack.Stack
 	link  *channel.Endpoint
-	wire  *os.File
+	wire  io.ReadWriter
+	open  func() (device.Device, error)
 }
 
 // NewPhone starts a device whose interface has the given MTU.
 func NewPhone(t testing.TB, mtu int) *Phone {
 	t.Helper()
-	descriptor, wire := newWire(t)
+	descriptor, wire, open := newWire(t)
 	phone := &Phone{
 		Descriptor: descriptor,
 		stack: stack.New(stack.Options{
@@ -67,6 +69,7 @@ func NewPhone(t testing.TB, mtu int) *Phone {
 		}),
 		link: channel.New(4096, uint32(mtu), ""),
 		wire: wire,
+		open: open,
 	}
 	if err := phone.stack.CreateNIC(nic, phone.link); err != nil {
 		t.Fatal(err)
@@ -97,6 +100,10 @@ func NewPhone(t testing.TB, mtu int) *Phone {
 	})
 	return phone
 }
+
+// Interface opens the tunnel's end of the interface, which works on when
+// another one that it gave is closed.
+func (p *Phone) Interface() (device.Device, error) { return p.open() }
 
 func protocolOf(address netip.Addr) tcpip.NetworkProtocolNumber {
 	if address.Is4() {

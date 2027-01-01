@@ -1,5 +1,3 @@
-//go:build unix
-
 package tunneltest
 
 import (
@@ -94,10 +92,18 @@ func someone(number int) netip.Addr {
 
 // Memory is how much the process takes for itself.
 func Memory() int64 {
+	stats := collected()
+	return int64(stats.HeapInuse + stats.StackInuse)
+}
+
+// Live is how much of that is in use. The rest Go keeps for later, such as the
+// stacks of goroutines that ended.
+func Live() int64 { return int64(collected().HeapAlloc) }
+
+func collected() (stats runtime.MemStats) {
 	runtime.GC()
 	runtime.GC()
 	time.Sleep(50 * time.Millisecond)
-	var stats runtime.MemStats
 	runtime.ReadMemStats(&stats)
-	return int64(stats.HeapInuse + stats.StackInuse)
+	return stats
 }

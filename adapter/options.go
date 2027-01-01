@@ -27,6 +27,12 @@ type Options struct {
 	// Keep are connections of the core from before, which stay outside.
 	// Windows leaves all of those where they are by itself.
 	Keep []owner.Connection
+	// Ahead has Windows run this whole program before others that are busy, until
+	// the interface is closed. Without it a game that uses every processor holds
+	// up its own packets: they wait here for a processor too. They also do in a
+	// core that is another program, which has to raise itself (SetPriorityClass).
+	// On Linux Ahead does nothing.
+	Ahead bool
 }
 
 var errNoServers = errors.New("the network has no DNS server that can be asked")

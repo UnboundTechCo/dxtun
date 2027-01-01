@@ -80,6 +80,9 @@ The first line that fits decides:
 - **D8** When Linux or Android drops a connection to the proxy without a word, it
   is begun anew after 0.1 seconds. The system would take a second, then two more.
   A proxy that is on another device after all has the time that it needs.
+- **D9** A burst of datagrams gets through whole: a game that asks hundreds of
+  servers at once from one socket and, on Windows, a frame of a game that is
+  streamed. What waits for its way is limited all the same.
 
 ## E. Names (DNS)
 
@@ -125,6 +128,8 @@ The first line that fits decides:
   tunnel by themselves. On Windows a direct socket is bound to the real network
   adapter, on Linux it carries a mark that the routes go by. Both go on working
   after the computer changed to another network.
+- **F3** An app outside the tunnel that sends more than the network takes holds
+  up nobody else.
 
 ## G. The split tunnel
 
@@ -189,6 +194,9 @@ The first line that fits decides:
 - **K4** Nothing leaves beside the tunnel, DNS over another adapter included.
   What the systems don't let us close is under
   [Known limits](design.md#known-limits).
+- **K5** The VPN app can have Windows run its program before others that are busy
+  (`Options.Ahead`), so that a game which needs every processor doesn't hold up its
+  own packets. After the tunnel the program has the priority it had before.
 
 ## L. What else apps count on
 

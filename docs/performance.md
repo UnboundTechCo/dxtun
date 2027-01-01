@@ -40,6 +40,36 @@ The system tests measure it on every run and want 0.5 Gbit/s at least.
 Windows asks three more times when a TCP connection is refused, whoever refuses
 it. So an app there learns after 2 seconds what other systems tell it at once.
 
+## Games, on Windows
+
+Measured in memory on 31 December 2026 on a Ryzen 5 3600 with Windows 11 and Go
+1.27.5. In a match an app sends 128 datagrams a second to a server and gets each one
+back. The times are for the whole way there and back, through the tunnel, the test's
+proxy and its apps: for half of the datagrams, and for 95 of 100.
+
+| | before | now |
+|---|---|---|
+| A match alone | 0.14 and 0.22 ms | 0.14 and 0.20 ms |
+| Beside a download with 8 Gbit/s | 0.95 and 1.4 ms | 0.95 and 1.3 ms |
+| Beside a program that needs every processor | 9 and 27 ms | 0.15 and 0.31 ms with `Options.Ahead` |
+| Beside an app outside the tunnel that sends more than the network card takes | 0.84 and 15 ms | 0.18 and 0.34 ms |
+| Video, 60 frames a second of 60 KB (29 Mbit/s) | nothing lost | nothing lost |
+| Video with frames of 120 KB (58 Mbit/s) | 32% lost | nothing lost |
+| Video with frames of 480 KB (230 Mbit/s) | 53% lost | nothing lost |
+| 500 servers asked at once from one socket | 65 are asked | all are asked |
+
+- No match lost a datagram, before or now.
+- With a core that is a program of its own (Xray), a match beside a program that needs
+  every processor takes 12 and 34 ms. When only the tunnel's program is ahead it is 8
+  and 23 ms, and when both are 0.28 and 0.35 ms.
+- The numbers of the network card are from a real one with 100 Mbit/s, and the last
+  line is from `TestAListOfServers`. All others again, in about 40 seconds:
+  `DXTUN_MEASURE=1 go test -run TestMeasureGames -v .`
+- Downloads and uploads are as fast as before, and idle connections take as much
+  memory.
+- On Linux, in WSL on the same computer, a busy program doesn't hold up a match: 0.09
+  and 0.21 ms. But video still loses 3% with frames of 120 KB, and 32% with 480 KB.
+
 ## The memory of an iPhone
 
 An iPhone ends a VPN extension that takes more than 50 MB, and that counts the
