@@ -3,11 +3,14 @@
 package tunneltest
 
 import (
+	"io"
 	"os"
 	"runtime"
 	"testing"
 
 	"golang.org/x/sys/unix"
+
+	"github.com/UnboundTechCo/dxtun/device"
 )
 
 // headerSize is what the system puts before every packet: on Apple four
@@ -25,8 +28,8 @@ const wireBuffer = 1 << 20
 
 // newWire stands in for the VPN interface: what one end writes as a packet
 // the other reads as one. It gives the tunnel's descriptor, as the app would
-// hand it over, and the phone's end.
-func newWire(t testing.TB) (tunnel int, phone *os.File) {
+// hand it over, the phone's end, and what opens the tunnel's.
+func newWire(t testing.TB) (tunnel int, phone io.ReadWriter, open func() (device.Device, error)) {
 	t.Helper()
 	pair, err := unix.Socketpair(unix.AF_UNIX, unix.SOCK_DGRAM, 0)
 	if err != nil {
@@ -43,12 +46,12 @@ func newWire(t testing.TB) (tunnel int, phone *os.File) {
 	if err := unix.SetNonblock(pair[1], true); err != nil {
 		t.Fatal(err)
 	}
-	phone = os.NewFile(uintptr(pair[1]), "phone")
+	end := os.NewFile(uintptr(pair[1]), "phone")
 	t.Cleanup(func() {
-		phone.Close()
+		end.Close()
 		unix.Close(pair[0])
 	})
-	return pair[0], phone
+	return pair[0], end, func() (device.Device, error) { return device.Borrow(pair[0]) }
 }
 
 // family is the address family Apple writes before a packet.
