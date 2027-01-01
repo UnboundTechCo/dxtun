@@ -1,5 +1,3 @@
-//go:build unix
-
 package dxtun
 
 import (
@@ -68,7 +66,7 @@ func TestNoProxy(t *testing.T) {
 	w := newWorld(t, nil)
 	w.core.Close()
 	w.refused(t, "93.184.216.34:80")
-	if log := w.watched.log(); log != "no way through the proxy: connection refused" {
+	if log := w.watched.log(); log != "no way through the proxy: "+errNoListener.Error() {
 		t.Errorf("logged %q", log)
 	}
 }

@@ -1,5 +1,3 @@
-//go:build unix
-
 package dxtun
 
 import (
@@ -108,7 +106,7 @@ func TestRefusedDatagrams(t *testing.T) {
 	refused("172.18.0.2:853")
 	w.core.Close()
 	refused("192.0.2.1:443")
-	if log := w.watched.log(); !strings.HasPrefix(log, "no way through the proxy: connection refused") {
+	if log := w.watched.log(); !strings.HasPrefix(log, "no way through the proxy: "+errNoListener.Error()) {
 		t.Errorf("logged %q", log)
 	}
 }

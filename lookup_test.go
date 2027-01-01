@@ -1,5 +1,3 @@
-//go:build unix
-
 package dxtun
 
 import (
@@ -112,7 +110,7 @@ func TestLookupsWithoutAProxy(t *testing.T) {
 			t.Errorf("counted %d lookups, %d answered", w.watched.asked, w.watched.answered)
 		}
 	})
-	if log := w.watched.log(); log != "a lookup got no answer: connection refused" {
+	if log := w.watched.log(); log != "a lookup got no answer: "+errNoListener.Error() {
 		t.Errorf("logged %q", log)
 	}
 }

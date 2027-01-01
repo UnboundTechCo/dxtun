@@ -1,10 +1,7 @@
-//go:build unix
-
 package dxtun
 
 import (
 	"fmt"
-	"os"
 	"runtime"
 	"time"
 
@@ -29,10 +26,4 @@ func (s *storm) leftBehind() rest {
 	}
 	time.Sleep(2 * time.Second) // until the apps' system forgot them too
 	return rest{memory: tunneltest.Live(), goroutines: runtime.NumGoroutine(), files: openFiles()}
-}
-
-// openFiles is how many files and sockets this process has open.
-func openFiles() int {
-	files, _ := os.ReadDir("/dev/fd")
-	return len(files)
 }

@@ -1,20 +1,15 @@
-//go:build unix
-
 package dxtun
 
 import (
 	"context"
-	"errors"
 	"io"
 	"net"
 	"net/netip"
 	"runtime"
 	"strings"
-	"syscall"
 	"testing"
 	"time"
 
-	"github.com/UnboundTechCo/dxtun/device"
 	"github.com/UnboundTechCo/dxtun/tunneltest"
 )
 
@@ -46,7 +41,7 @@ func newWorldOf(t testing.TB, mtu int, change func(*Config), behind ...tunneltes
 	}
 	tunneltest.FewWorkers(func() { w.phone = tunneltest.NewPhone(t, mtu) })
 	outside := runtime.NumGoroutine() - before
-	borrowed, err := device.Borrow(w.phone.Descriptor)
+	borrowed, err := w.phone.Interface()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -164,8 +159,8 @@ func home(t testing.TB) string {
 	t.Cleanup(func() { listener.Close() })
 	address := listener.Addr().String()
 	packets, err := net.ListenPacket("udp4", address)
-	if errors.Is(err, syscall.EADDRINUSE) {
-		return home(t) // another program has this port for UDP
+	if portTaken(err) {
+		return home(t) // this port is not free for UDP
 	} else if err != nil {
 		t.Fatal(err)
 	}
