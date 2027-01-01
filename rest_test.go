@@ -28,7 +28,7 @@ func (s *storm) leftBehind() rest {
 		s.t.Errorf("%d connections and %d UDP sockets are still open", s.flows.count(), s.talks.opened.count())
 	}
 	time.Sleep(2 * time.Second) // until the apps' system forgot them too
-	return rest{memory: tunneltest.Memory(), goroutines: runtime.NumGoroutine(), files: openFiles()}
+	return rest{memory: tunneltest.Live(), goroutines: runtime.NumGoroutine(), files: openFiles()}
 }
 
 // openFiles is how many files and sockets this process has open.
