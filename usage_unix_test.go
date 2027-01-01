@@ -37,3 +37,11 @@ func openFiles() int {
 	files, _ := os.ReadDir("/dev/fd")
 	return len(files)
 }
+
+var began = time.Now()
+
+// precise is a clock that is right to the microsecond.
+func precise() time.Duration { return time.Since(began) }
+
+// getAhead is for Windows: elsewhere adapter.Options.Ahead does nothing.
+func getAhead(testing.TB) bool { return false }

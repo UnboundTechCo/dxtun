@@ -248,8 +248,8 @@ They know our program by the path it was started with and by the full one, since
 
 **Windows: a game that needs every processor** leaves none for the tunnel, and its
 own packets wait here until there is one. With `Options.Ahead` the VPN app's whole
-program gets a priority one step higher, and they don't wait any more.
-The VPN app has to ask for it, since it
+program gets a priority one step higher, and they don't wait any more
+([numbers](performance.md#games-on-windows)). The VPN app has to ask for it, since it
 is for everything that runs in the program. To raise only the thread that reads the
 packets is not enough: the answers come through others, which Go starts and changes
 as it likes. A core that runs as a program of its own has to raise itself too. Each

@@ -4,6 +4,7 @@ import (
 	"errors"
 	"testing"
 	"time"
+	"unsafe"
 
 	"golang.org/x/sys/windows"
 )
@@ -47,4 +48,30 @@ func openFiles() (count int) {
 		}
 	}
 	return count
+}
+
+var (
+	kernel    = windows.NewLazySystemDLL("kernel32.dll")
+	counter   = kernel.NewProc("QueryPerformanceCounter")
+	perSecond = kernel.NewProc("QueryPerformanceFrequency")
+)
+
+// precise is a clock that is right to the microsecond, which Go's isn't on
+// Windows.
+func precise() time.Duration {
+	var ticks, frequency int64
+	counter.Call(uintptr(unsafe.Pointer(&ticks)))
+	perSecond.Call(uintptr(unsafe.Pointer(&frequency)))
+	return time.Duration(float64(ticks) / float64(frequency) * float64(time.Second))
+}
+
+// getAhead gives this process the priority that adapter.Options.Ahead does, until
+// the test ends.
+func getAhead(t testing.TB) bool {
+	t.Helper()
+	if err := windows.SetPriorityClass(windows.CurrentProcess(), windows.ABOVE_NORMAL_PRIORITY_CLASS); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { windows.SetPriorityClass(windows.CurrentProcess(), windows.NORMAL_PRIORITY_CLASS) })
+	return true
 }
