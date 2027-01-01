@@ -195,7 +195,11 @@ is lost, as on every network. A sender that waited would hold up all others.
 
 **A burst is no reason to lose something.** A game asks hundreds of servers at once
 from one socket, before the way of the first one is open. They are small, so how many
-may wait goes by their size: of 500 servers all are asked now, before it was 65.
+may wait goes by their size: of 500 servers all are asked now, before it was 65. The
+other way around, a frame of a game that is streamed arrives as hundreds of datagrams
+at once. Windows keeps 64 KB of them for a socket and loses the rest, unless it is
+told otherwise, so it is told 1 MB. Linux keeps some more by itself, and there it is
+still like that.
 
 **An app that goes silent while it connects is given up.** The stack itself
 would wait two minutes for its answer, and hold the way out for as long. We

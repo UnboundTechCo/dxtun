@@ -1,6 +1,7 @@
 package dxtun
 
 import (
+	"encoding/binary"
 	"net"
 	"net/netip"
 	"sync/atomic"
@@ -10,6 +11,27 @@ import (
 	"github.com/UnboundTechCo/dxtun/split"
 	"github.com/UnboundTechCo/dxtun/tunneltest"
 )
+
+const portFrames = 3074 // answers with as many datagrams as it is asked for
+
+// games is an internet with a server that sends video, a frame at a time.
+type games struct{ tunneltest.Everywhere }
+
+func (g games) Packet(address netip.AddrPort, payload []byte, answer func(netip.AddrPort, []byte)) {
+	if address.Port() != portFrames || len(payload) != 4 {
+		g.Everywhere.Packet(address, payload, answer)
+		return
+	}
+	datagram := make([]byte, binary.BigEndian.Uint16(payload[2:]))
+	for range binary.BigEndian.Uint16(payload) {
+		answer(address, datagram)
+	}
+}
+
+// frame asks for so many datagrams at once, each of size bytes.
+func frame(datagrams, size int) []byte {
+	return binary.BigEndian.AppendUint16(binary.BigEndian.AppendUint16(nil, uint16(datagrams)), uint16(size))
+}
 
 // asks has an app ask many servers at once from one socket, as a list of servers
 // does.
