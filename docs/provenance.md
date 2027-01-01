@@ -23,7 +23,7 @@ A new package gets a line here.
 | `task` | ours |
 | `clock` | the documentation of Go's package `time` |
 | `adapter` on Linux | the kernel's `tuntap` and `ip-sysctl` documentation; `ip-rule(8)`, `resolvectl(1)`, `resolv.conf(5)`, `nft(8)`; RFC 3704; firewalld's documentation of its IPv6 check |
-| `adapter` on Windows | the documentation of wintun and the licence of its library, and Microsoft's of the IP Helper API, the Windows Filtering Platform and `IP_UNICAST_IF`; WireGuard's Go code (MIT) for how an adapter is usually set up, and to check numbers and structures against |
+| `adapter` on Windows | the documentation of wintun and the licence of its library, and Microsoft's of the IP Helper API, the Windows Filtering Platform, `IP_UNICAST_IF` and `SetPriorityClass`; WireGuard's Go code (MIT) for how an adapter is usually set up, and to check numbers and structures against |
 | `owner` | `sock_diag(7)`, `proc(5)`; Microsoft's documentation of `GetExtendedTcpTable` and `GetExtendedUdpTable` |
 | `desktop`, `examples/desktop` | the requirements |
 | `tunneltest` | RFC 1928, RFC 1035, RFC 9001; gVisor's documentation |

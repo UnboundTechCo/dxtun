@@ -246,6 +246,15 @@ tunnel for every program but the core's. They are gone when the process is.
 They know our program by the path it was started with and by the full one, since
 `C:\PROGRA~1` is not the same as `C:\Program Files` to them.
 
+**Windows: a game that needs every processor** leaves none for the tunnel, and its
+own packets wait here until there is one. With `Options.Ahead` the VPN app's whole
+program gets a priority one step higher, and they don't wait any more.
+The VPN app has to ask for it, since it
+is for everything that runs in the program. To raise only the thread that reads the
+packets is not enough: the answers come through others, which Go starts and changes
+as it likes. A core that runs as a program of its own has to raise itself too. Each
+packet passes both, and with only one of them ahead it waits nearly as long.
+
 **The driver of Windows** (`wintun.dll`) is a file of its own beside the
 program, exactly as its makers built it. Its
 [licence](https://git.zx2c4.com/wintun/plain/prebuilt-binaries-license.txt)

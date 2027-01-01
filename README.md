@@ -104,8 +104,9 @@ tunnel, err := dxtun.Start(dxtun.Config{
 ```
 
 On Linux and Windows `desktop.Start` opens the interface too, and leads the traffic
-of the whole computer into it: see [examples/desktop](examples/desktop/main.go). All
-of the rest is in the [reference](https://pkg.go.dev/github.com/UnboundTechCo/dxtun).
+of the whole computer into it: see [examples/desktop](examples/desktop/main.go). Do
+your users play games on Windows? Then set `Ahead` in `adapter.Options`. All of the
+rest is in the [reference](https://pkg.go.dev/github.com/UnboundTechCo/dxtun).
 
 ## Where it stands
 

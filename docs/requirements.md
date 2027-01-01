@@ -194,6 +194,9 @@ The first line that fits decides:
 - **K4** Nothing leaves beside the tunnel, DNS over another adapter included.
   What the systems don't let us close is under
   [Known limits](design.md#known-limits).
+- **K5** The VPN app can have Windows run its program before others that are busy
+  (`Options.Ahead`), so that a game which needs every processor doesn't hold up its
+  own packets. After the tunnel the program has the priority it had before.
 
 ## L. What else apps count on
 

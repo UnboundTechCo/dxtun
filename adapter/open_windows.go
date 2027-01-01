@@ -52,6 +52,7 @@ func open(options Options, to []netip.Prefix) (*Adapter, error) {
 		{"find the network", a.lookOutside},
 		{"set it up", a.configure},
 		{"keep lookups inside", a.guardLookups},
+		{"get ahead of busy programs", a.getAhead},
 		{"take the traffic", func() error { return a.takeTraffic(to) }},
 	} {
 		if err := step.do(); err != nil {
